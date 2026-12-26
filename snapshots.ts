@@ -2,7 +2,7 @@
 import { policies, read } from './client'
 import type { Run } from './lifecycle'
 import { label525, slow560, stats525 } from './statistics'
-import { radarVersion, beforeReset, counter520, epoch525, fault520, get, hidden521, hour, memo, recent, scopeKey, stamp451, within } from './storage'
+import { radarVersion, beforeReset, claim526, counter520, epoch525, fault520, get, hidden521, hour, memo, recent, release526, scopeKey, stamp451, within } from './storage'
 import { flowScope, nodeBoard, previousBase } from './traffic'
 
 export function healthLevel(stamp:number,incomplete:boolean){
@@ -169,6 +169,77 @@ export async function manualBase(){
   memo('manual451',{message,when:Date.now()})
   fastNext('基础按钮')
   return message
+}
+
+// All processes still obey their own deadlines. Joining never starts
+// a second late full read or writes a newer, incomplete generation.
+const sharedBaseKey562='manual451.base562'
+
+export async function sharedBase562(owner:string,end:number,known:number,note?:(stage:string)=>void){
+ const key=sharedBaseKey562,epoch=epoch525(),start=Date.now()
+ const readOwn=async()=>{
+   const tag=claim526(key,end)
+   if(!tag)return
+   try{return await basic(end,owner)}finally{release526(key,tag)}
+ }
+ const first=await readOwn()
+ if(first)return first
+ const peer=get(key),g=globalThis as any
+ const join=()=>{
+   const b=previousBase()
+   if(b?.when>known&&b.started>=(peer?.at??start)&&b.started<=b.when&&b.st?.startedAt&&
+      b.st.startedAt<=b.started&&b.mm&&b.stats?.at510===b.started&&b.stats.epoch525===epoch&&
+      recent(b.started,4000)&&!(get('partial520')?.at>b.started)){
+     note?.('同轮共享读取')
+     return {...b,complete:true,fresh:true,reused:true,issue:''}
+   }
+   if(!note)return
+   const p=peer521(null)
+   if(p?.started>=(peer?.at??start)&&p.times.st===p.started&&p.times.mm===p.started&&
+      recent(p.started,4000)&&!hidden521(p.started)){
+     note?.('同轮分项读取')
+     return {...p,partAt:p.times.stats||0,fresh:false,reused:true,issue:p.issue||'同轮统计待重试'}
+   }
+ }
+ if(!peer?.tag||!recent(peer.at,3750)||!(peer.until>start&&peer.until<=peer.at+3800)){
+   return join()||basic(end,owner)
+ }
+ // A maintenance invocation can use a peer's complete result. Keep enough
+ // time for its own recovery if the widget only managed a partial read.
+ const stop=Math.min(peer.until,end-(note?75:1050))
+ for(const delay of [85,155,210,250,300,300,200,180,170,170,140,120,100,100,100,100]){
+   const wait=Math.min(delay,stop-Date.now())
+   if(wait<=0)break
+   if(typeof g.setTimeout==='function')await new Promise<void>(r=>g.setTimeout(r,wait))
+   else {
+     const sig=g.AbortSignal?.timeout?.(wait)
+     if(!sig?.addEventListener)break
+     await new Promise<void>(r=>sig.addEventListener('abort',()=>r(),{once:true}))
+   }
+   if(epoch!==epoch525()||beforeReset(peer.at))break
+   const current=get(key)
+   if(current?.tag!==peer.tag||get('basic451')?.started>=peer.at){
+     const result=join()
+     if(result)return result
+     if(current?.tag!==peer.tag)break
+   }
+ }
+ const valid=epoch===epoch525()&&!beforeReset(peer.at)&&!hidden521(peer.at)
+ if(valid){
+   const result=join()
+   if(result)return result
+   // Only one waiter may take over a failed or expired lease.
+   if(end-Date.now()>=900&&!get('access521')?.disabled){
+     const retry=await readOwn()
+     if(retry)return retry
+   }
+ }
+ const old=valid?previousBase():null
+ note?.('共享读取未完成')
+ const stale=old&&old.stats&&recent(old.started,1800000)&&!(get('partial520')?.at>old.started)?old:null
+ return {...stale,waiting562:peer.at,started:stale?.started||0,when:0,partAt:stale?.stats.at510||0,
+   times:stale?{st:stale.started,stats:stale.stats.at510}: {},complete:false,fresh:false,reused:true,
+   issue:valid?'同轮读取未完成':'统计来源或授权已变化'}
 }
 
 export async function refreshBoard(scope=flowScope()){

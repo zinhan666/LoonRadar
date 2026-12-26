@@ -3,11 +3,15 @@ import { read } from './client'
 import { filter525 } from './statistics'
 import { beforeReset, claim526, epoch525, fault520, full525, get, hidden521, hiddenByGate562, hour, memo, recent, release526, scopeKey, within } from './storage'
 
+export function changedStatus535(b:any){
+  const current=get('part520.st')
+  return !!(current?.at>b?.started&&current.tunnel&&b?.st?.startedAt&&(current.tunnel!==b.st.startedAt||current.scope!==scopeKey(b.st)))
+}
+
 export function previousBase(){
   const b=get('basic451')
   if(!b||hidden521(b.started??b.when??0))return null
-  const current=get('part520.st')
-  if(current?.at>b?.started&&current.tunnel&&b?.st?.startedAt&&(current.tunnel!==b.st.startedAt||current.scope!==scopeKey(b.st)))return null
+  if(changedStatus535(b))return null
   if(!recent(b?.when,2*hour)||beforeReset(b.started??b.when)||!Array.isArray(b.rows)||
      b.started>b.when||b.stats?.epoch525&&b.stats.epoch525!==epoch525()||
      b.stats?.epoch525&&b.stats.at510&&b.started&&b.stats.at510!==b.started)return null

@@ -7,7 +7,7 @@ import { choosePeriod523, maintain518, maintenanceResult, toggleLatencyAuto, tog
 import { refreshIP, refreshZone } from './platforms'
 import { fastNext, force470, manualBase, refreshBoard } from './snapshots'
 import { label525 } from './statistics'
-import { begin527, choose525, choose531, code530, controls531, enabled527, end527, full525, helpers526, latencyAuto, lightDelivery546, maintenanceOn, modes527, openTap, period523, portraitMode527, setOpenTap, setPortrait527, toggle530, toggleHelpers526, toggleLight546, watch527 } from './storage'
+import { begin527, choose525, choose531, code530, controls531, enabled527, end527, full525, helpers526, latencyAuto, lightDelivery546, maintenanceOn, modes527, openTap, period523, portraitMode527, select540, setOpenTap, setPortrait527, toggle530, toggleHelpers526, toggleLight546, trial540, trials540, watch527 } from './storage'
 import { boardStamp, chooseScope, classic561, distribution529, flowBytes, flowScope, includeDirectV53, previousBase, ranges, savedBoard, setClassic561, setDirectV53, setDistribution529, trafficPercent } from './traffic'
 import * as Runtime520 from 'scripting'
 import { measureSelected,display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
@@ -392,6 +392,21 @@ function Setup() {
   const [traceKey,selectTrace]=useState('')
   const [traceBatch,selectBatch]=useState('')
   const [traceMsg,traceNotify]=useState('')
+  const [trial,setTrial]=useState(trial540())
+  function compare540(){
+    const names=['原协同 · 允许提交后按需请求重载','默认 · 完整界面，提交后不追加重载','简图 · 简化服务图标与仪表','只读 · 保留数据，关闭组件交互','本地 · 完整界面，仅取共享数据','文字 · 仅显示本地时间、计数和画面码']
+    return <VStack alignment="leading" spacing={8}>
+      {hint('A 和 B 对比提交后的协同重载。C、D、E 均以 B 为基础，F 与 E 对比。默认 B。')}
+      {trials540.map((id,i)=><Button key={id} buttonStyle="plain" action={async()=>{
+        if(busy||trial===id)return
+        if(!select540(id)){traceNotify('保存对照设置失败');return}
+        setTrial(id)
+        try{await Widget.reloadAll();traceNotify('已申请重载，请核对桌面画面码')}catch{traceNotify('已保存，等待系统唤醒')}
+      }}><Text font={13} fontWeight={id===trial?'bold':'medium'} foregroundStyle={id===trial?'#12825F':'#2478CE'}>{(id===trial?'✓ ':'')+id+'  '+names[i]}</Text></Button>)}
+      {hint('切换时申请一次全局重载。C 至 F 的界面对照只作用于大号与竖屏，建议参数 p1 和 p2 summary。精简诊断模式优先。E、F 不自行采集，可能显示旧数据，原维护和按钮仍可更新共享数据。完成后选 B。')}
+      {traceMsg?hint(traceMsg):null}
+    </VStack>
+  }
   function tracePageV53(){
     const keys=optionsV53(),batches=batchesV53()
     const summary=instanceReportV53(traceKey,traceBatch)
@@ -474,6 +489,7 @@ function Setup() {
       {card('刷新诊断',<VStack alignment="leading" spacing={8}>
         {hint('展开只读取本地记录。收起后再次展开可重读。')}
         {hint(sourceCounts523())}
+        {fold('渲染对照',compare540,trial)}
         {fold('按实例追踪刷新',tracePageV53)}
         {fold('维护后各尺寸提交',()=><VStack alignment="leading" spacing={5}><Text font={13}>{deliveryStatus546()}</Text>{hint('按维护批次匹配，交接与样本均在五分钟内有效。后续独立快照单列。分项返回表示统计未取齐。')}</VStack>)}
         {fold('四尺寸协同记录',()=><Text font={13}>{cooperation526()}</Text>)}
@@ -531,7 +547,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.4 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.4.0 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&picked?card('桌面操作',<VStack spacing={8} alignment="leading">
       {hint(key==='base'||key==='board'||key==='range'?'核对本机 Loon 数据并请求桌面刷新。':'会联网检测，可能使用蜂窝和代理流量。')}
       {action(picked[1],runPicked,true)}
@@ -673,7 +689,7 @@ async function main() {
     }catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.4',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.4.0',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

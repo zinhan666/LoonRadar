@@ -1,11 +1,10 @@
 // 外部与前台维护入口
-import { sharedBase562 } from './checks'
 import { lightLatency, measurement } from './client'
 import { armDelivery562, fits546, recoveredPart560, type Origin546 } from './delivery'
 import { batchV53, deliveryKey546, triggerV53 } from './journal'
 import { autoRefresh, backlog, cachedRoutes, due, item, lightCheckAt } from './platforms'
 import { hold536, inactive528, overdue535, peerPaused } from './schedule'
-import { basic, peer521 } from './snapshots'
+import { basic, peer521, sharedBase562 } from './snapshots'
 import { radarVersion, beforeReset, epoch525, get, hidden521, latencyAuto, maintenanceOn, memo, period523, recent, scopeKey, sizes501, versioned, watched527, within } from './storage'
 import { flowScope, previousBase, savedBoard, widgetBoard526 } from './traffic'
 
@@ -108,8 +107,9 @@ export async function maintain518(manual=false,foreground=false){
       const p=get('post452'+size)
       const d=get('diag452'+size)
       if(d?.version===radarVersion&&d.stage!=='已提交'&&recent(d.begin,15000))return false
-      if(hold536(size,p,now)||inactive528(size)||peerPaused(size)||!recent(p?.at,86400000)&&!recent(d?.begin,86400000))return false
-      return !p?.card||p.version!==radarVersion||d?.stage!=='已提交'&&d?.begin>=p.begin||(overdue535(size,p,now)||!recent(p.basic,1200000))&&prev.when>Number(p.basic||0)
+      const plan=versioned('next454'+size)
+      if(hold536(size,p,now,plan)||inactive528(size,p,d)||peerPaused(size,p,d)||!recent(p?.at,86400000)&&!recent(d?.begin,86400000))return false
+      return !p?.card||p.version!==radarVersion||d?.stage!=='已提交'&&d?.begin>=p.begin||(overdue535(size,p,now,plan)||!recent(p.basic,1200000))&&prev.when>Number(p.basic||0)
     })
     const last=versioned(deliveryKey546)
     const changed=!foreground&&(!last||prev.when>last.basic||last.epoch!==epoch525()||last.tunnel!==prev.st?.startedAt)

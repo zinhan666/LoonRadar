@@ -41,14 +41,14 @@ export function schedule(run:Run){
     date=Math.min(date,previous>now?previous:now+60000)
   const rank=run.tapAt&&run.size==='竖屏'&&['节点流量','切换统计范围'].includes(run.source)?savedBoard():undefined
   if(!auth&&rank&&(rank.partial||rank.retryMissing))date=Math.min(date,now+120000)
-  if(run.tapAt&&run.source!=='下载轻测'&&!d?.ipRead560&&!auth&&(failed||!d?.basic||d.basic<run.tapAt||run.size==='竖屏'&&run.source!=='基础按钮'&&!(savedBoard()?.at>=run.tapAt)))date=Math.min(date,now+60000)
+  if(run.tapAt&&run.source!=='下载轻测'&&!d?.ipRead560&&!auth&&(failed||!d?.basic||d.basic<run.tapAt||run.size==='竖屏'&&run.source!=='基础按钮'&&!((rank||savedBoard())?.at>=run.tapAt)))date=Math.min(date,now+60000)
   // Do not drop a still-future module deadline just because base stats are new.
   if(!auth&&!failed&&previous>now&&previous<date&&d?.skipFill&&
      ['检测复查','待测补齐','预算补测','线路复核','补测退避'].includes(last?.why))
     return {date:Math.max(now+60000,Math.min(previous,d.retryAt>0?d.retryAt:Infinity)),delays,rounds,failures:count,why:'检测复查'}
   const retry=!auth&&!failed&&d?.retryAt>0&&d.retryAt<date
   if(retry)date=Math.min(date,Math.max(now+60000,d.retryAt))
-  // Phase only the normal fifteen-minute plan, never pulling earlier than +10 min.
+  // Keep normal updates at least ten minutes apart.
   const regular=!auth&&!failed&&!retry&&!fill&&!d?.changed&&!slow&&!d?.budgetSkip&&d?.basic>0&&
     d.basic<=now&&now-d.basic<900000&&delay===15&&date>=d.basic+900000&&
     (!run.id||!previous||previous>=d.basic+900000||recent(d.basic,300000))
@@ -65,41 +65,44 @@ export function schedule(run:Run){
 
 export function nextRefresh(run:Run){
  const plan=schedule(run),context=priorRuns531.get(run)
+ // Phase only shared, non-urgent retry deadlines. Keep the earliest data check.
+ if(!run.tapAt&&!run.handoff546&&plan.why==='检测复查'&&plan.date>=Date.now()+60000&&
+    ownDiagV53.get(run)?.retryAt===plan.date&&sizes501.includes(run.size)){
+   const offset=(3-sizes501.indexOf(run.size))*12000
+   plan.date+=offset
+ }
  // Only the synchronous present path can consume this decision, once.
  if(context&&ownDiagV53.get(run)?.stage==='调用界面提交')context.presentPlan=plan
  return plan.date
 }
 
 // A foreground recovery can replace the very record the user came to inspect.
-export function overdue535(size:string,p:any,now=Date.now()){
+export function overdue535(size:string,p:any,now=Date.now(),plan?:any){
  if(!p?.card||p.version!==radarVersion||!p.basic||p.basic>now-300000)return false
- const plan=versioned('next454'+size)
+ if(plan===undefined)plan=versioned('next454'+size)
  if(!Number.isFinite(plan?.at)||!Number.isFinite(plan?.date)||plan.date<=0||plan.date<p.basic||plan.at<p.begin)return false
  return plan.date<=now
 }
 
-export function hold536(size:string,p:any,now:number){
- const n=versioned('next454'+size)
+export function hold536(size:string,p:any,now:number,n=versioned('next454'+size)){
  return p?.version===radarVersion&&n?.at>=p.begin&&n.date>now&&n.date<=now+1800000&&
    (n.why==='等待授权'||n.why==='基础异常退避'||n.failures>0)
 }
 
-export function inactive528(k:string){
- const p=get('post452'+k),d=get('diag452'+k)
+export function inactive528(k:string,p=get('post452'+k),d=get('diag452'+k)){
  return (k==='小'||k==='中')&&!!p?.version&&p.version!==radarVersion&&!recent(Math.max(d?.begin||0,p.at||0),3600000)
 }
 
-export function peerWait536(size:string){
- const state=get('peer5300'+size)
- const last=Math.max(get('post452'+size)?.begin||0,get('diag452'+size)?.begin||0)
- const post=get('post452'+size),submitted=post?.version
+export function peerWait536(size:string,state=get('peer5300'+size),post=get('post452'+size),diag=get('diag452'+size)){
+ if(!(state?.attempts>=2))return 0
+ const last=Math.max(post?.begin||0,diag?.begin||0),submitted=post?.version
  const stale=post?.basic&&Date.now()-post.basic>=1200000
  const urgent=stale&&submitted===radarVersion&&watched527(size)&&state?.waiting===true
  const delay=urgent||submitted&&submitted!==radarVersion?(state?.attempts===2?10:state?.attempts===3?15:30)*60000:state?.attempts===2?900000:state?.attempts===3?1800000:hour
- return state?.attempts>=2&&last<=state.observed&&recent(state.at,delay)?Math.max(0,state.at+delay-Date.now()):0
+ return last<=state.observed&&recent(state.at,delay)?Math.max(0,state.at+delay-Date.now()):0
 }
 
-export function peerPaused(size:string){return peerWait536(size)>0
+export function peerPaused(size:string,post?:any,diag?:any){return peerWait536(size,get('peer5300'+size),post,diag)>0
 }
 
 function peerNote538(run:Run,note:string){
@@ -132,35 +135,36 @@ export function requestPeers(run:Run){
  // request from a catch-up presentation or from its immediate sibling wake.
  if(priorRuns531.get(run)?.replay)return skip('手动重提已申请全局重载')
  if(!dispatch&&(p.catchup555||recent(p.protected531,12000)||run.staleTap||['短时再启动','手动重提','重提联动'].includes(run.source)))return skip('优先显示本次画面，不追加全局重载')
+ const detailed=['大','竖屏']
  const due=sizes501.filter(k=>{
    if(k===run.size)return false
-   if(inactive528(k)||!watched527(k))return reject(k,'未参与')
-   if(peerPaused(k))return reject(k,'退避 '+Math.ceil(peerWait536(k)/60000)+'分')
-   const a=get('post452'+k),d=get('diag452'+k),q=get('peer5300'+k)
-   // Missing full counters do not mean this family was absent. A returned
-   // partial frame is eligible after its existing failure hold has expired.
+   const a=get('post452'+k),d=get('diag452'+k)
+   if(inactive528(k,a,d)||!watched527(k))return reject(k,'未参与')
+   const q=get('peer5300'+k),wait=peerWait536(k,q,a,d)
+   if(wait)return reject(k,'退避 '+Math.ceil(wait/60000)+'分')
+   // A partial frame can recover after its hold expires.
    const partial559=dispatch&&!a?.basic&&a?.version===run.version&&a?.returnedAt&&!a.fallback&&
      (a.part558>0||d?.tag===a.tag&&d?.mcp==='部分成功')
-   if(dispatch&&(!['大','竖屏'].includes(k)||!a?.card||(!partial559&&(!a.basic||recent(a.basic,1200000)))||
+   if(dispatch&&(!detailed.includes(k)||!a?.card||(!partial559&&(!a.basic||recent(a.basic,1200000)))||
       !recent(a.at,86400000)||Math.max(d?.begin||0,a.begin||0,a.at||0)>=dispatch.at||
       a.basic>=dispatch.basic))return reject(k,'本轮已启动或无需协助')
    const oldVersion=!!a?.version&&a.version!==run.version
-   const hasAnswer=q?.waiting===false&&!q?.failed&&q?.answered>=q?.at&&['大','竖屏'].includes(k)&&newerResult(p,a)
+   const hasAnswer=q?.waiting===false&&!q?.failed&&q?.answered>=q?.at&&detailed.includes(k)&&newerResult(p,a)
    const cooldown=q?.failed?60000:oldVersion?300000:hasAnswer?300000:600000
-   if(hold536(k,a,now))return reject(k,'等待授权或异常退避')
+   const plan=versioned('next454'+k)
+   if(hold536(k,a,now,plan))return reject(k,'等待授权或异常退避')
    if(recent(q?.at,cooldown))return reject(k,'申请冷却')
    if(!recent(a?.at,86400000)&&!recent(d?.begin,86400000))return reject(k,'近24小时无启动')
    const active=d?.stage!=='已提交'&&d?.begin>=Number(a?.begin||0)
    if(active&&d?.version===run.version&&recent(d.begin,15000))return reject(k,'执行中')
-   const detailed=['大','竖屏']
    const freshResults=detailed.includes(k)&&(detailed.includes(run.size)||helpers526())&&newerResult(p,a)
    const board=k==='竖屏'&&helpers526()?savedBoard():undefined
    const newerBoard=!!board&&recent(board.at,120000)&&board.at>Number(a?.boardAt||0)&&board.at<=p.basic
-   const overdue=!!a?.card&&(overdue535(k,a,now)||!recent(a.basic,1200000))&&recent(p.basic,900000)&&p.basic>Number(a.basic||0)
+   const overdue=!!a?.card&&(overdue535(k,a,now,plan)||!recent(a.basic,1200000))&&recent(p.basic,900000)&&p.basic>Number(a.basic||0)
    return overdue||newerBoard||freshResults||oldVersion&&recent(p.basic,900000)||recent(p.basic,60000)&&(active||a?.version!==run.version||!a?.card||!recent(a.basic,1200000)||!recent(a.at,1200000))||reject(k,'未到期或无更新')
  })
  if(!due.length)return skip(reasons.join(' · ')||'无待恢复尺寸')
- if(!dispatch&&['大','竖屏'].some(k=>{
+ if(!dispatch&&detailed.some(k=>{
    if(k===run.size)return false
    const a=versioned('post452'+k)
    return !!(a?.card&&!a.fallback&&a.basic>=p.basic&&recent(a.protected531,12000))

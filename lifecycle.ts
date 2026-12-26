@@ -1,16 +1,20 @@
 // 组件启动、原生操作和提交回执
 import { speedStamp491 } from './client'
-import { deliveryFor546, fits546, pendingDelivery562, recordDelivery546, recoveredPart560, tapKey533 } from './delivery'
-import { finishRegular562, flightV53, journalV53, ownDiagV53, pendingWake, priorRuns531, recordRegular, regularHistory, rowV53, stepV53, targetV53, updateWake } from './journal'
+import { deliveryFor546, fits546, pendingDelivery562, recordDelivery546, recoveredPart560, reusable531, tapKey533 } from './delivery'
+import { cached535, finishRegular562, flightV53, journalV53, ownDiagV53, pendingWake, priorRuns531, recordRegular, regularHistory, rowV53, stepV53, targetV53, updateWake } from './journal'
 import { newerResult } from './platforms'
 import { schedule } from './schedule'
 import { fastNext } from './snapshots'
-import { radarVersion, beforeReset, epoch525, get, hidden521, memo, recent, sizes501, slot527, stamp451, versioned } from './storage'
-import { flowScope, previousBase } from './traffic'
+import { radarVersion, beforeReset, epoch525, get, hidden521, memo, recent, scopeKey, sizes501, slot527, stamp451, trial540, versioned } from './storage'
+import { changedStatus535, flowScope, previousBase } from './traffic'
+
+function family535(f:string){
+ return f==='systemSmall'?'小':f==='systemMedium'?'中':f==='systemLarge'?'大':f==='systemExtraLargePortrait'?'竖屏':''
+}
 
 export function queue532(family:string,source:string,tag:string,display?:{slot?:string,scope?:number,stamp?:number,frame?:number,ipStart560?:number}){
- if(!['systemSmall','systemMedium','systemLarge','systemExtraLargePortrait'].includes(family))return false
- const size=family==='systemSmall'?'小':family==='systemMedium'?'中':family==='systemLarge'?'大':'竖屏'
+ const size=family535(family)
+ if(!size)return false
  const slot=slot527(String(display?.slot||'').trim().toLowerCase())
  const key='tap532.'+tapKey533(size,slot)
  // One IP result must not displace a pending base or download operation.
@@ -31,8 +35,8 @@ export function queue532(family:string,source:string,tag:string,display?:{slot?:
 
 // Keep speed and basic/board receipts separate. A failed attempt never re-dates a good measurement.
 function lightKey549(family:string,slot?:string){
- const size=family==='systemExtraLargePortrait'?'竖屏':family==='systemLarge'?'大':family==='systemMedium'?'中':''
- return size?tapKey533(size,slot||'默认'):''
+ const size=family535(family)
+ return size&&size!=='小'?tapKey533(size,slot||'默认'):''
 }
 
 export function finishLight549(display:{family:string,slot?:string,stamp?:number,frame?:number},id:string,started:number,msg:string){
@@ -90,8 +94,7 @@ function lightReceipt549(run:Run,info:any){
  return '已读取本次轻测，待核对桌面'
 }
 
-export function queued532(size:string){
- const q=versioned('tap532.'+size)
+export function queued532(size:string,q=versioned('tap532.'+size)){
  if(!q?.id||!recent(q.when,120000))return null
  const done=get('tap532.done.'+size)
  return done?.id!==q.id||done.failed?q:null
@@ -102,8 +105,16 @@ function advanced537(q:any,post:any){
  return !old||post.basic>Number(old.basic||0)||post.boardAt>Number(old.boardAt||0)||newerResult(post,old)
 }
 
-export function receipt532(run:Run){
- stepV53(run,'提交返回')
+export function receipt532(run:Run,base?:any){
+ const returned=Date.now(),x=flightV53.get(run)
+ // Only compare compatible snapshots. A native return cannot confirm a desktop repaint.
+ if(base?.stats?.neId!=null&&x?.card&&x.basic&&x.bridge&&!x.failed&&!x.fallback)try{
+   const b=get('basic451')
+   if(b?.when>x.basic&&b.when<=returned&&b.started>x.sample&&b.stats?.neId===base.stats.neId&&b.stats.kind525===x.kind&&
+      b.st?.startedAt===base.st?.startedAt&&scopeKey(b.st)===scopeKey(base.st)&&Array.isArray(b.rows)&&
+      reusable531(b)&&!changedStatus535(b))x.newer535=b.when
+ }catch{}
+ stepV53(run,'提交返回',{returned})
  if(run.tapAt){
    const key='tap532.done.'+run.tapKey,done=get(key)
    if(done?.id===run.id&&done.tag===run.tag&&!done.failed)memo(key,{...done,returned:Date.now()})
@@ -118,10 +129,11 @@ export function receipt532(run:Run){
    pendingDelivery562.delete(run)
    if(sent?.tag===run.tag&&sent.id===run.handoff546.id&&sent.ok)recordDelivery546(run,sent.stage==='已发起恢复后完整提交'?'恢复后完整返回':run.handoff546.partAt?'分项返回':'提交返回',sent.basic,true)
  }
- if(p?.tag===run.tag)memo('post452'+run.size,{...p,preparedOnly:false,returnedAt:Date.now()})
+ if(p?.tag===run.tag)memo('post452'+run.size,{...p,preparedOnly:false,returnedAt:returned})
  updateWake(run,{...pendingWake.get(run),returned:true})
  pendingWake.delete(run)
  if(!run.id&&!run.foreground562&&sizes501.includes(run.size))finishRegular562(run,p?.tag===run.tag&&p.fallback)
+ return !!x?.newer535
 }
 
 export function routine539(run:Run|null|undefined){
@@ -139,27 +151,25 @@ export function noteForeground562(){
 }
 
 export function startWidget(family='systemLarge',slot='默认'){
-  const size=family==='safe'?'精简':family==='systemExtraLargePortrait'?'竖屏':family==='systemLarge'?'大':family==='systemSmall'?'小':'中'
+  const size=family==='safe'?'精简':family535(family)||'中'
   slot=slot527(slot)
   const tapKey=tapKey533(size,slot)
   const begin=Date.now(),ticket=versioned('tap532.'+tapKey),global=versioned('quick451'),last=get('post452'+size)
   // WidgetKit may request a second timeline immediately after the explicit reload.
   const echo=ticket&&ticket.source==='基础按钮'&&recent(ticket.when,12000)&&!(global?.when>ticket.when)&&get('tap532.done.'+tapKey)?.id===ticket.id
-  const click=size==='竖屏'&&ticket?.slot!==slot?null:queued532(tapKey)||(echo?ticket:null),q=click||global
+  const click=size==='竖屏'&&ticket?.slot!==slot?null:queued532(tapKey,ticket)||(echo?ticket:null),q=click||global
   const key531=size+'.'+slot,heavy531=size==='大'||size==='竖屏'
   // Read before the new start rotates the journal. Never borrow a different slot's receipt.
   const prior531=heavy531?rowV53(key531):null
-  // A later interrupted launch can hide the previous card. Only use this
-  // slot's ring to recover its display clock. Do not inherit retry/tap IDs.
+  // Keep the latest plan separate from the last returned card.
   const validCard=(r:any)=>r?.post&&r.card&&!r.failed&&!r.fallback
-  const priorCard=validCard(prior531)?prior531:prior531?journalV53(key531,prior531).find(r=>r.end&&validCard(r)):null
+  const priorCard=prior531?.end&&validCard(prior531)?prior531:prior531?
+    journalV53(key531,prior531).find(r=>r.end&&validCard(r))||(validCard(prior531)?prior531:null):null
   const lastPlan=prior531?.post&&!prior531.failed?prior531:priorCard
   const matching531=last&&(!last.slot||slot===last.slot)&&(!last.tapKey||last.tapKey===tapKey)
   const expected=prior531?Number(prior531.post&&!prior531.failed?prior531.next:prior531.target)||0:
      slot==='默认'&&(!last||matching531)?Number(versioned('next454'+size)?.date)||0:targetV53(key531)
-  // A queued base click may outlive a whole maintenance cycle. Preserve its
-  // receipt and only coalesce if the new full sample started after the click.
-  // A later base click or a ranking action still owns its original read.
+  // Only a full sample started after a base tap can satisfy it.
   let dispatch=click&&!['下载轻测','基础按钮'].includes(click.source)?null:deliveryFor546(size,slot)
   const coalesced=dispatch&&click?.source==='基础按钮'&&!dispatch.partAt&&dispatch.at>click.when&&dispatch.basic>click.when&&dispatch.started>=click.when
   if(dispatch&&click?.source==='基础按钮'&&!coalesced)dispatch=null
@@ -186,8 +196,8 @@ export function startWidget(family='systemLarge',slot='默认'){
   const foreground562=idle531&&!explicit531&&!duplicate531&&recent(versioned('manual451.open562')?.at,15000)
   const fast=direct||peer||automatic||!!handoff546||foreground562||!!explicit531||!!duplicate531
   const source=direct?q.source:automatic?'尺寸协同':peer?'疑似点击联动':handoff546?'维护同步':explicit531?(explicit531.key===key531?'手动重提':'重提联动'):duplicate531?'短时再启动':foreground562?'打开脚本':'常规'
-  const tag=String(begin)+'-'+Math.random()
-  if(['竖屏','小','中','大'].includes(size)){
+  const tag=begin+'-'+Math.floor(Math.random()*2**53).toString(36)
+  if(sizes501.includes(size)){
     const a=get('wake500'+size)
     const history=[{at:begin,tag,targetAt:!fast&&expected||undefined,fast:fast||undefined,peer:peer||undefined,auto535:automatic||undefined,version:radarVersion},...(Array.isArray(a)?a:[])]
     let quick=0,regular=0
@@ -200,15 +210,16 @@ export function startWidget(family='systemLarge',slot='默认'){
   const lightTicket=click?.source==='下载轻测'?versioned('manual451.light549.'+tapKey):null
   const lightRev551=lightTicket?.id===click?.id?Number(lightTicket?.rev)||0:0
   const ipStart560=source==='IP 检测'&&recent(q?.ipStart560,150000)?q.ipStart560:0
-  const run={slot,tapKey,foreground562,ipStart560,lightRev551,staleTap:!!click?.stale,tapAt:click?.when||0,cold,interrupted,targetAt,version:radarVersion,begin,tag,source,size,id:direct?q.id:automatic?linked.id:peer?reload.id:handoff546?.id||explicit531?.id||duplicate531?.id||'',handoff546}
+  const trial=trial540()
+  const run={trial:trial==='B'?undefined:trial,slot,tapKey,foreground562,ipStart560,lightRev551,staleTap:!!click?.stale,tapAt:click?.when||0,cold,interrupted,targetAt,version:radarVersion,begin,tag,source,size,id:direct?q.id:automatic?linked.id:peer?reload.id:handoff546?.id||explicit531?.id||duplicate531?.id||'',handoff546}
   if(explicit531?.key===key531)(run as any).reshow531=true
   if(heavy531||explicit531)priorRuns531.set(run,{
     plan:lastPlan?{at:lastPlan.post,date:lastPlan.next,why:lastPlan.why,
       rounds:lastPlan.rounds,delays:lastPlan.delays,failures:lastPlan.failures}:null,
-    previous:priorCard?{at:priorCard.post,basic:priorCard.basic,card:true}:matching531?last:null,
+    previous:priorCard?{at:priorCard.post,basic:priorCard.basic,card:true,direct540:priorCard.direct540}:matching531?last:null,
     sibling:!matching531&&last?.version===radarVersion&&last.slot&&slot527(last.slot)===last.slot&&last.slot!==slot&&last.peerValid&&!last.fallback&&
       last.card&&last.returnedAt>=last.at&&last.returnedAt<=begin&&last.at>=last.basic?last.basic:0,
-    anchor:duplicate531?.protected531,repeat:duplicate531?.basic,replay:explicit531,stale:click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null})
+    anchor:duplicate531?.protected531,repeat:idle531&&!explicit531&&priorCard?.end&&recent(priorCard.newer535,300000)?priorCard.newer535:duplicate531?.basic,replay:explicit531,stale:click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null})
   const first={...run,stage:'已启动'}
   memo('diag452'+size,first)
   ownDiagV53.set(run,first)
@@ -282,28 +293,30 @@ export function markWidget(run:Run,stage:string,info:any={}){
       // Do not consume the tap on a stale read or regress a concurrent success.
       if(!pending||last?.id!==run.id||last.failed)memo(key,{id:run.id,tag:run.tag,at:now,state,failed:pending})
     }
+    const clean=prior?.tag===run.tag&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&!prior.fallback&&!info.fallback
+    const card=clean&&!!info.card
     const skip=prior?.budgetSkip&&prior.tag===run.tag||undefined
     const flags={
-      snapshot:!!info.card&&!info.fallback&&!prior?.fallback&&prior?.basic&&prior.tag===run.tag&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&recent(prior.basic,900000)||undefined,
-      direct562:prior?.tag===run.tag&&prior.skipFill&&['首屏复用','复用共享快照','优先渲染'].includes(prior.cache)||undefined
+      snapshot:card&&prior.basic&&recent(prior.basic,900000)||undefined,
+      direct562:prior?.tag===run.tag&&prior.skipFill&&cached535(prior)||undefined
     }
     if(info.preparedOnly){
       pendingWake.set(run,flags)
       if(skip)updateWake(run,{skip})
     }else updateWake(run,{...flags,skip,returned:true})
-    if(!info.preparedOnly&&info.card&&prior?.tag===run.tag&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&!prior.fallback&&!info.fallback&&recent(prior.basic,1200000)){
+    if(!info.preparedOnly&&card&&recent(prior.basic,1200000)){
       const key='peer5300'+run.size,p=get(key)
       if(p?.waiting&&p.at<=run.begin&&advanced537(p,{...info,basic:prior.basic}))memo(key,{...p,waiting:false,attempts:0,answers:(p.answers||0)+1,answered:now})
     }
     if(!owns)return
     memo('next454'+run.size,{...submitted,slot:run.slot,version:run.version,at:now})
-    if(['小','中','大','竖屏'].includes(run.size)&&prior?.tag===run.tag){
-      const ok=prior.mcp==='正常'&&prior.cache!=='写入失败'&&!prior.fallback&&!info.fallback&&(!!info.card||['小','中'].includes(run.size))
+    if(sizes501.includes(run.size)&&prior?.tag===run.tag){
+      const ok=clean&&(!!info.card||['小','中'].includes(run.size))
       if(!run.id&&!run.foreground562&&!info.fallback)recordRegular(now,ok,prior,!!info.preparedOnly)
-      if(!run.id&&!run.foreground562&&!info.preparedOnly&&ok&&prior.cache!=='首屏复用'&&prior.cache!=='复用共享快照'&&prior.cache!=='优先渲染')memo('regular474'+run.size,{at:now,version:run.version})
+      if(!run.id&&!run.foreground562&&!info.preparedOnly&&ok&&!cached535(prior))memo('regular474'+run.size,{at:now,version:run.version})
     }
     const prev=get('post452'+run.size)
-    if((!prev||prev.begin<=run.begin)&&get(key)?.tag===run.tag)memo('post452'+run.size,{...run,peerValid:!!info.card&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&!prior.fallback&&!info.fallback&&recent(prior.basic,1200000),preparedOnly:!!info.preparedOnly,fallback:!!info.fallback,at:now,basic:prior.basic||0,
+    if((!prev||prev.begin<=run.begin)&&get(key)?.tag===run.tag)memo('post452'+run.size,{...run,peerValid:card&&recent(prior.basic,1200000),preparedOnly:!!info.preparedOnly,fallback:!!info.fallback,at:now,basic:prior.basic||0,
       protected531:flightV53.get(run)?.protected531,sync558:!!prior.sync558&&prior.basic===info.tapBasic,afterPart559:!!prior.afterPart559&&prior.basic===info.tapBasic,
       ipSample560:info.ipSample560||0,part558:!prior.basic&&info.card&&!info.fallback&&!prior.fallback?info.part558||0:0,boardAt:info.boardAt||0,timing555:info.timing555,catchup555:!!prior.catchup555,coverageAt:info.coverageAt||0,coverage:info.coverage,latencyAt:info.latencyAt,speed:info.speed,card:info.card||'',id:run.id||prev?.id||''})
   }

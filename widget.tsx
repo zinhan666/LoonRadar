@@ -108,7 +108,10 @@ function mediumPurity558(last:any){
   if(last.cached)return {value:'历史 '+n,color:T2}
   return {value:String(n),color:purityTint558(n,false)}
 }
-const verify531=!!(run as any)?.reshow531
+const trial=run?.trial||'B'
+const heavy=portrait||family471==='systemLarge'
+const localTest=heavy&&(trial==='E'||trial==='F')
+const verify531=!!(run as any)?.reshow531||heavy&&trial!=='B'
 const tagged=portrait&&!compact484&&!testing&&(slot!=='默认'||code530()||verify531)
 const code528=tagged||!portrait&&(slot!=='默认'||verify531)&&!testing&&!compact484?String(Math.floor(Math.random()*10000)).padStart(4,'0'):''
 let assembly528=0,mode555=''
@@ -118,7 +121,7 @@ let coverage:number[]=[]
 let firstDeadline=Infinity,lightRetry551=false
 let latencyAt492=0,ipSample560=0
 let sync491:{rev:number,reason:string}|undefined
-async function present(view:any,card=false){ 
+async function present(view:any,card=false,base?:any,current?:()=>boolean){ 
   const ready555=Date.now()
   const timing555=assembly528?{prepare:Math.max(0,assembly528-run.begin),build:Math.max(0,ready555-assembly528),mode:mode555}:undefined
   const earliest=ready555+1000
@@ -126,21 +129,56 @@ async function present(view:any,card=false){
   const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline))
   const trigger=date===Math.max(earliest,firstDeadline)?(lightRetry551?'轻测缓存复查':'首屏复查'):undefined
   // Scripting may tear down this context at present(). Persist the attempt first.
-  try{if(hasKey()&&card)boot481(run)}catch{}
+  try{if(card&&run.cold&&hasKey())boot481(run)}catch{}
+  if(current&&!current())return false
   try{markWidget(run,'已提交',{preparedOnly:true,card,date,timing555,chart:chartInfo,readyAt:ready555,displayCode:code528,tapBasic:submittedBasic533,part558,boardAt,boardPending:pending534,coverage,coverageAt:Math.max(0,...coverage),trigger,speed:sync491,latencyAt:latencyAt492,ipSample560})}catch{}
   try{markWidget(run,'桥接调用',{at:Date.now()})}catch{}
-  // Finish presentation handoff before triggering any peer reloadAll() so heavy views are not preempted mid-commit.
+  // Native return is not evidence that the Home Screen has adopted this view.
   await Widget.present(view,{policy:'after',date:new Date(date)})
-  try{receipt532(run)}catch{}
-  if(card&&(!run.handoff546||Date.now()-run.handoff546.at>=90000))try{
+  let newer=false
+  try{newer=!!receipt532(run,base)}catch{}
+  if(trial==='A'&&card&&!newer&&(!run.handoff546||Date.now()-run.handoff546.at>=90000))try{
     if(requestPeers(run)){
       try{await within(Promise.resolve(Widget.reloadAll()).then(()=>peerResult(run,true),()=>peerResult(run,false)),Date.now()+250)}
       catch{peerResult(run,false)}
     }
   }catch{}
+  return true
+}
+// All normal-path network work ends here. Only local alignment may rebuild a view.
+async function collect540(large:boolean,fastFirst:boolean,indices:number[]){
+  let trafficAt=0
+  let trafficJob:ReturnType<typeof widgetBoard526>|undefined
+  let scope=flowScope()
+  const loadTraffic=(s:any)=>widgetBoard526(s,Math.min(run.begin+3900,Date.now()+(run.tapAt?2400:1650)),scope,run.size).catch(()=>undefined)
+  const base=await frame(run,large,portrait&&!localTest?(s,reserve)=>{trafficAt=s.at510;trafficJob=reserve?widgetBoard526(s,Math.min(run.begin+2800,Date.now()+850),scope,run.size).catch(()=>undefined):loadTraffic(s)}:undefined)
+  markWidget(run,'实例读毕',{basic:base.when,sample:base.started,stat:base.stats?.at510,kind:base.stats?.kind525,
+      path:base.owner||(base.when?'完整':'分项'),split:base.stats?.split553,reuse:base.reused||base.started<run.begin})
+  const {stats,rows}=base,flow=base.st?.flowMode||''
+  let routes:string[]=[]
+  if(!large&&!base.report?.routeUnverified&&(base.quick||base.report)&&base.paths)routes=indices.map(i=>base.paths?.[i]||'')
+  if(!large&&!routes.length&&rows&&flow==='rule'&&!base.quick&&Date.now()<run.begin+3000)
+    routes=await within(simulated(indices.map(i=>targets[i]),rows,flow),run.begin+3400)||[]
+  // A warm ranking must not hold the snapshot until the network budget runs out.
+  const haveBoard=trafficJob&&savedBoard(scope)
+  const boardTap=run.tapAt&&['节点流量','切换统计范围'].includes(run.source)
+  const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
+  const boardEnd=trafficJob?Math.min(run.begin+4000,Date.now()+(boardTap?2700:warm?160:950)):0
+  let board=trafficJob&&boardEnd>Date.now()?await within(trafficJob,boardEnd):undefined
+  let finalBase=localTest?base:latest502(run,base)
+  if(!localTest&&portrait&&hasKey()){
+    const switched=scope!==flowScope()
+    if(switched){scope=flowScope();board=undefined}
+    const current=finalBase.stats
+    if(!fastFirst&&run.source!=='下载轻测'&&(switched||trafficJob&&trafficAt!==current?.at510)&&finalBase.complete&&current?.at510&&Date.now()-current.at510<15000&&Date.now()<run.begin+3350){
+      board=await within(loadTraffic(current),Math.min(run.begin+3500,Date.now()+420))
+      finalBase=latest502(run,finalBase)
+    }
+  }
+  return {base:finalBase,initial:base===finalBase,board,routes,scope}
 }
 async function main() {
-  resetControls531()
+  resetControls531(heavy&&trial==='D'?3:undefined)
   if(testing){
     await Widget.present(<VStack padding={8} spacing={7}>
       <Text font={13} fontWeight="bold">Loon Radar · 自检</Text>
@@ -156,7 +194,6 @@ async function main() {
     await Widget.present(<Text font={14}>Loon Radar · 请选择小号、中号、大号或竖屏超大号</Text>,{policy:'never'})
     return
   }
-  const large = portrait||family471==='systemLarge'
   const small = Widget.family === 'systemSmall'
   const tight=dimension528((Widget as any).displaySize?.width,155)<155
   if(compact484){
@@ -175,7 +212,7 @@ async function main() {
     markWidget(run,'已提交',{preparedOnly:true,date,card:'精简模式',mcp:'本地'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.3.4 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.4.0 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -184,43 +221,47 @@ async function main() {
     try{receipt532(run)}catch{}
     return
   }
+  const fastFirst=!run.tapAt&&(run.cold||run.interrupted||recovery)
+  const indices=small?[6,4]:[6,4,1,9]
+  let input:Awaited<ReturnType<typeof collect540>>|undefined,error='连接失败'
+  try{
+    if(!hasKey())throw Error('先运行设置')
+    input=await collect540(heavy,fastFirst,indices)
+  }catch(e){
+    if(e instanceof Error&&['先运行设置','检查授权','检查权限','检查端口'].includes(e.message))error=e.message
+  }
+  return render540(input,error,indices,fastFirst,tight)
+}
+
+// Rendering consumes the prepared snapshot. Never dispatch collection on a rebuild.
+async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,error:string,indices:number[],fastFirst:boolean,tight:boolean){
+  const large=heavy,small=family471==='systemSmall'
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
   const big=portrait
   let uptime:number|undefined,startedAt:number|undefined
-  let trafficAt=0
-  let trafficJob:ReturnType<typeof widgetBoard526>|undefined
-  let scope=flowScope()
-  const loadTraffic=(s:any)=>widgetBoard526(s,Math.min(run.begin+3900,Date.now()+(run.tapAt?2400:1650)),scope,run.size).catch(()=>undefined)
-  const fastFirst=!run.tapAt&&(run.cold||run.interrupted||recovery)
-  if(fastFirst)firstDeadline=run.begin+300000
-  let mode = '连接失败', ok = false
+  const initialDeadline=fastFirst?run.begin+300000:Infinity
+  let mode=error,ok=false
   let stats: any, mm: any, rows: any[] | null = null
   let flow = '', profile = ''
   let report:any=null
   let routes:string[]=[]
   let stamp=0,old=false,original:any=null
-  try {
-    if(!hasKey())throw Error('先运行设置')
-    const base=await frame(run,large,big?(s,reserve)=>{trafficAt=s.at510;trafficJob=reserve?widgetBoard526(s,Math.min(run.begin+2800,Date.now()+850),scope,run.size).catch(()=>undefined):loadTraffic(s)}:undefined)
-    markWidget(run,'实例读毕',{basic:base.when,sample:base.started,stat:base.stats?.at510,kind:base.stats?.kind525,
-      path:base.owner||(base.when?'完整':'分项'),split:base.stats?.split553,reuse:base.reused||base.started<run.begin})
-    startedAt=base.st?.startedAt;uptime=base.st?.uptimeSeconds;original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
-    stamp=base.when||base.partAt||0;old=!base.complete
-    if(fastFirst&&old&&!base.when)firstDeadline=Math.min(firstDeadline,run.begin+60000)
-    flow=base.st?.flowMode||'';profile=base.st?.activeProfile||''
-    ok=base.complete
-    mode=old?(base.when?'缓存':base.times?.stats&&base.times.stats<base.started?'统计缓存':'部分数据'):({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
-    if(!large&&report)coverage=resultTimes(report)
-    if(!large&&!report?.routeUnverified&&(base.quick||report)&&base.paths)routes=(small?[6,4]:[6,4,1,9]).map(i=>base.paths?.[i]||'')
-    if(!large&&!routes.length&&rows&&flow==='rule'&&!base.quick&&Date.now()<run.begin+3000)routes=await within(simulated((small?[6,4]:[6,4,1,9]).map(i=>targets[i]),rows,flow),run.begin+3400)||[]
-  } catch(e) {
-    if (e instanceof Error && ['先运行设置','检查授权','检查权限','检查端口'].includes(e.message)) mode = e.message
+  function applyBase(b:any,first:boolean){
+    original=b;startedAt=b.st?.startedAt;uptime=b.st?.uptimeSeconds;rows=b.rows;stats=b.stats;mm=b.mm;report=b.report
+    ok=b.complete;old=!ok;stamp=b.when||b.partAt||0
+    flow=b.st?.flowMode||'';profile=b.st?.activeProfile||''
+
+    if(!first&&b.changed502&&!large)routes=indices.map(i=>b.paths?.[i]||'')
+    mode=old?(first&&b.when?'缓存':b.times?.stats&&b.times.stats<b.started?'统计缓存':first||stamp?'部分数据':'待刷新'):
+      ({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
   }
+  let board:any=input?.board,scope=input?.scope||0
+  if(input){routes=input.routes;applyBase(input.base,input.initial)}
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     firstDeadline=Infinity
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.3.4</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.4.0</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
       <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon Radar 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
@@ -235,36 +276,33 @@ async function main() {
     return node.startsWith('REJECT')?'拒绝':regionCode(node)||'代理'
   }
 
-  // A warm ranking must not hold the snapshot until the network budget runs out.
-  const haveBoard=trafficJob&&big&&hasKey()&&savedBoard(scope)
-  const boardTap=run.tapAt&&['节点流量','切换统计范围'].includes(run.source)
-  const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
-  const boardEnd=Math.min(run.begin+4000,Date.now()+(boardTap?2700:warm?160:950))
-  let board=trafficJob&&boardEnd>Date.now()?await within(trafficJob,boardEnd):undefined
   let aligned:any
   for(let pass=0;pass<2;pass++){
-    if(original){
-      let finalBase=pass?aligned:latest502(run,original)
-      if(!pass&&big&&hasKey()){
-        const switched=scope!==flowScope()
-        if(switched){scope=flowScope();board=undefined}
-        const current=finalBase.stats
-        if(!fastFirst&&run.source!=='下载轻测'&&(switched||trafficJob&&trafficAt!==current?.at510)&&finalBase.complete&&current?.at510&&Date.now()-current.at510<15000&&Date.now()<run.begin+3350){
-          board=await within(loadTraffic(current),Math.min(run.begin+3500,Date.now()+420))
-          finalBase=latest502(run,finalBase)
-        }
-      }
-      if(finalBase!==original){
-        original=finalBase
-        if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');startedAt=finalBase.st?.startedAt;uptime=finalBase.st?.uptimeSeconds;ok=finalBase.complete;old=!ok;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
-        stamp=finalBase.when||finalBase.partAt||0;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
-        mode=old?(finalBase.times?.stats&&finalBase.times.stats<finalBase.started?'统计缓存':stamp?'部分数据':'待刷新'):({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
-      }
-    }
+    if(pass)applyBase(aligned,false)
+    firstDeadline=fastFirst&&old&&!original?.when?run.begin+60000:initialDeadline
     const headerState=header551(original,stamp,mode)
     mode=headerState.mode
     submittedBasic533=ok?stamp:0
     part558=ok?0:stamp
+    const alignedBase=()=>{
+      if(pass||!original)return true
+      aligned=latest502(run,original,true)
+      return original===aligned
+    }
+    if(large&&trial==='F'){
+      assembly528=Date.now();mode555='文字';chartInfo=undefined
+      markWidget(run,'实例组装',{basic:submittedBasic533,sample:original?.started,stat:stats?.at510,kind:stats?.kind525,layout:mode555,rebuilt:!!pass})
+      const time=(at:number)=>at?new Date(at).toLocaleTimeString('zh-CN',{hour12:false}):'暂无'
+      const view=<VStack spacing={7} padding={10}>
+        <Text font={16} fontWeight="bold">Loon Radar v5.4.0</Text>
+        <Text font={15}>{run.size+' · '+slot+' · F · '+code528}</Text>
+        <Text font={14}>{'启动 '+time(run.begin)}</Text>
+        <Text font={14}>{(ok?'快照 ':'分项 ')+time(stamp)}</Text>
+        <Text font={14}>{'请求 '+(stats?.count??'暂无')}</Text>
+      </VStack>
+      if(await present(view,true,original,alignedBase))return
+      continue
+    }
     const exit=groupLabel(rows)
     const needsGroup=exit==='请选组'
     let down = pick(stats,'downloadBytes'), up = pick(stats,'uploadBytes')
@@ -287,50 +325,52 @@ async function main() {
     const memRatio = memUsed !== undefined && avail !== undefined && memUsed + avail > 0 ? memUsed / (memUsed + avail) : undefined
     const time = stamp?new Date(stamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }):'—'
     const assemblingV53=(layout:string)=>{
+      coverage=resultTimes(report)
       markWidget(run,'实例组装',{basic:submittedBasic533,sample:original?.started,stat:stats?.at510,kind:stats?.kind525,
-        rebuilt:!!pass,split:stats?.split553,reuse:original?.reused,layout,board:board?.at,ip:report?.ipChecked||report?.ipWhen,
-        pending:!!board&&(board.partial||!!board.retryMissing),platform:Math.max(0,...resultTimes(report).slice(0,12)),
+        rebuilt:!!pass,direct540:original?.direct540,split:stats?.split553,reuse:original?.reused,layout,board:board?.at,ip:report?.ipChecked||report?.ipWhen,
+        pending:!!board&&(board.partial||!!board.retryMissing),platform:Math.max(0,...coverage.slice(0,12)),
         speed:sync491?.rev,latency:latencyAt492})
       assembly528=Date.now()
     }
     if(large){
-      if(big&&hasKey()){
+      if(big&&hasKey()&&stats){
         scope=flowScope()
-        if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
+        const fits=(b:any)=>b&&b.kind525===stats.kind525&&b.id===stats.neId&&b.scope===scope&&b.at<=stats.at510
+        if(!fits(board))board=undefined
         const cached=savedBoard(scope)
-        if(stats&&cached&&cached.kind525===stats.kind525&&cached.id===stats.neId&&cached.at<=stats.at510&&Date.now()-cached.at<7200000&&(scope!==0||cached.at>=stats.at510||(cached.rawDown??cached.down)<=stats.downloadBytes&&(cached.rawUp??cached.up)<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
-        if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==flowScope()||board.at>stats.at510))board=undefined
+        if(fits(cached)&&Date.now()-cached!.at<7200000&&(scope!==0||cached.at>=stats.at510||(cached.rawDown??cached.down)<=stats.downloadBytes&&(cached.rawUp??cached.up)<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
+        if(board&&scope!==flowScope())board=undefined
         if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.rawDown??board.down,uploadBytes:board.rawUp??board.up}}
       }
+      if(!stats)board=undefined
       down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
       if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
       const slow=Date.now()-run.begin>3500
       const syncLight=!!run.handoff546&&run.source!=='下载轻测'&&lightDelivery546()
-      const light=syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
-      const stable=big&&(preset===1||light)
+      const light=trial==='C'||syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
+      const stable=big&&(preset===1||light&&trial!=='C')
       if(big&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
-      mode555=stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
+      mode555=trial==='D'?'只读':trial==='E'?'本地':stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
       const single=portrait&&preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
       assemblingV53(mode555+(portrait?(single?' · 分色':' · 双行'):''))
       if(light&&preset!==1)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
       boardAt=board?.at||0
       pending534=!!(board?.partial||board?.retryMissing)
-      coverage=resultTimes(report)
       const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest,
         aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections}
       const view=portrait?portraitView534(props,board,stats?.at510||stamp,single):<Radar {...props}/>
       // One local catch-up only. Never start another request or present twice.
-      if(!pass&&original){
+      if(await present(view,true,original,()=>{
+        if(pass||!original)return true
         const pending=portrait&&stats?.at510&&(!board||board.at<stats.at510||board.partial||board.retryMissing)
         const arrived=pending?savedBoard(scope):null
-        aligned=latest502(run,original,true)
-        if(aligned!==original){board=undefined;continue}
+        if(!alignedBase()){board=undefined;return false}
         if(arrived&&arrived.scope===scope&&arrived.id===stats.neId&&arrived.kind525===stats.kind525&&
            arrived.at===stats.at510&&arrived.at<=Date.now()&&Date.now()-arrived.at<7200000&&
-           !arrived.drift&&!arrived.partial&&!arrived.retryMissing){board=arrived;continue}
-      }
-      await present(view,true)
-      return
+           !arrived.drift&&!arrived.partial&&!arrived.retryMissing){board=arrived;return false}
+        return true
+      }))return
+      continue
     }
     mode555=small?'小号':'中号'
     assemblingV53(mode555)
@@ -344,7 +384,6 @@ async function main() {
       const ipSample=mediumIP558(original)
       ipSample560=ipSample?.ip&&!ipSample.cached?Number(ipSample.ipWhen)||0:0
       if(ipSample?.ipChecked){
-        if(!coverage.length)coverage=resultTimes(report)
         coverage[12]=ipSample.ipChecked
       }
       const purity=mediumPurity558(ipSample)
@@ -390,7 +429,7 @@ void main().catch(async()=>{
   try{
     const date=Date.now()+300000
     markWidget(run,'已提交',{preparedOnly:true,date,fallback:true})
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.4</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.4.0</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     try{receipt532(run)}catch{}
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

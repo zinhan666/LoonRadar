@@ -112,7 +112,7 @@ function gauge(score:number|null|undefined,old=false,light=false) {
     }
   }}/>
   return <ZStack frame={{width:59,height:38}}>
-    {light?null:arc(1,{light:'#CED8E6',dark:'#566078'})}
+    {light||score===100?null:arc(1,{light:'#CED8E6',dark:'#566078'})}
     {!light&&score!=null&&score>0?arc(Math.min(1,score/100),tint):null}
     <VStack spacing={0} offset={{x:0,y:4}}>
       <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={tint}>{String(score??'—')}</Text>
@@ -217,7 +217,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={s.narrow?2:3}>
     {s.wave?<Image systemName="waveform.path.ecg" font={markSize-1} frame={{width:markSize,height:16}} foregroundStyle={blue}/>:null}
     <Text font={nameFont} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:s.title}} minScaleFactor={p.mark?0.6:0.78}>{p.instanceCode||(p.mark?'Loon Radar '+p.mark.slice(0,2):'Loon Radar')}</Text>
-    {version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.4'}</Text>:null}
+    {version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.4.0'}</Text>:null}
   </HStack>
   const refresh=()=><Fresh491 action={mode531} layout={s} options={options} state={state} health={health} stamp={p.stamp}/>
   const snapshot=tapControl('base',()=><Button intent={Base532Intent({family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0})} buttonStyle="plain">{refresh()}</Button>,refresh)
@@ -390,7 +390,7 @@ export function Radar(p:any) {
 }
 
 let selected531:number|undefined
-export function resetControls531(){selected531=undefined}
+export function resetControls531(mode?:number){selected531=mode}
 export function controlMode(){
  if(selected531!==undefined)return selected531
  return selected531=readControls531()

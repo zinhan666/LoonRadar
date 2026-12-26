@@ -5,12 +5,13 @@ import { deliveryKey546, priorRuns531 } from './journal'
 import { markWidget, routine539, type Run } from './lifecycle'
 import { autoRefresh, backlog, cachedRoutes, context, due, item, lightCheckAt, mediumIP558, primaryReady, readSites548, report, retryTarget, sites, workState, type Context } from './platforms'
 import { targets } from './probes'
-import { basic, peer521 } from './snapshots'
-import { beforeReset, claim526, epoch525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, release526, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
-import { flowScope, previousBase, savedBoard, widgetBoard526 } from './traffic'
+import { basic, peer521, sharedBase562 } from './snapshots'
+import { beforeReset, epoch525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
+import { changedStatus535, flowScope, previousBase, savedBoard, widgetBoard526 } from './traffic'
 
 export function latest502(run:Run,b:any,final=false){
-  if(final&&b?.complete&&b.stats&&(!b.stats.epoch525||b.stats.epoch525===epoch525())){
+  const switched535=final&&changedStatus535(b)
+  if(final&&!switched535&&b?.complete&&b.stats&&(!b.stats.epoch525||b.stats.epoch525===epoch525())){
     const fresh=get('basic451')
     if(fresh?.when===b.when&&fresh?.started===b.started&&fresh?.stats?.neId===b.stats.neId&&
        !beforeReset(b.started)&&!hidden521(b.stats.at510??b.started)&&!(get('partial520')?.at>b.started))return b
@@ -26,11 +27,11 @@ export function latest502(run:Run,b:any,final=false){
     markWidget(run,'对齐分项',{basic:0,mcp:'部分成功',cache:'分项读取',cacheAt:peer.partAt})
     return {...peer,report:routes&&['大','竖屏'].includes(run.size)?report(routes):null,paths:routes?.paths||[]}
   }
-  if((!n||n.started<b?.started)&&b?.stats&&hidden521(b.stats.at510??b.started??0)&&!beforeReset(b.started??b.when)){
+  if((!n||n.started<b?.started)&&b&&(switched535||beforeReset(b.started??b.when))){markWidget(run,'隧道已切换',{basic:0,mcp:'降级',note:'等待当前线路快照'});return {...b,changed502:true,complete:false,rows:null,st:null,stats:null,mm:null,report:null,paths:[],when:0,partAt:0,times:{}}}
+  if((!n||n.started<b?.started)&&b?.stats&&hidden521(b.stats.at510??b.started??0)){
     markWidget(run,'统计停用',{basic:0,mcp:'部分成功',cacheAt:0})
     return {...b,stats:null,complete:false,when:0,partAt:b.times?.st||b.started||0,times:{st:b.started}}
   }
-  if((!n||n.started<b?.started)&&b&&beforeReset(b.started??b.when)){markWidget(run,'隧道已切换',{basic:0,mcp:'降级',note:'等待新隧道快照'});return {...b,changed502:true,complete:false,rows:null,st:null,stats:null,mm:null,report:null,paths:[],when:0,partAt:0,times:{}}}
   if(n&&b?.complete&&n.when===b.when&&n.started===b.started&&['小','中'].includes(run.size)&&!b.report?.routeUnverified){
     const paths=cachedRoutes(n)?.paths
     if(paths&&[6,4,1,9].some(i=>paths[i]!==b.paths?.[i]))return {...b,paths,changed502:true}
@@ -70,81 +71,10 @@ export function latest502(run:Run,b:any,final=false){
   return {...b,...n,times,partAt:times.stats||n.started,issue:'',reused:true,fresh:true,changed502:changed||!large&&!!routes,complete:true,...(changed||routes?{report:sync,paths:routes?.paths}:{})}
 }
 
-// All processes still obey their own deadlines. Joining never starts
-// a second late full read or writes a newer, incomplete generation.
-const sharedBaseKey562='manual451.base562'
-
-export async function sharedBase562(owner:string,end:number,known:number,run?:Run){
- const key=sharedBaseKey562,epoch=epoch525(),start=Date.now()
- const readOwn=async()=>{
-   const tag=claim526(key,end)
-   if(!tag)return
-   try{return await basic(end,owner)}finally{release526(key,tag)}
- }
- const first=await readOwn()
- if(first)return first
- const peer=get(key),g=globalThis as any
- const join=()=>{
-   const b=previousBase()
-   if(b?.when>known&&b.started>=(peer?.at??start)&&b.started<=b.when&&b.st?.startedAt&&
-      b.st.startedAt<=b.started&&b.mm&&b.stats?.at510===b.started&&b.stats.epoch525===epoch&&
-      recent(b.started,4000)&&!(get('partial520')?.at>b.started)){
-     if(run)markWidget(run,'同轮共享读取',{joined562:true})
-     return {...b,complete:true,fresh:true,reused:true,issue:''}
-   }
-   if(!run)return
-   const p=peer521(null)
-   if(p?.started>=(peer?.at??start)&&p.times.st===p.started&&p.times.mm===p.started&&
-      recent(p.started,4000)&&!hidden521(p.started)){
-     markWidget(run,'同轮分项读取',{joined562:true})
-     return {...p,partAt:p.times.stats||0,fresh:false,reused:true,issue:p.issue||'同轮统计待重试'}
-   }
- }
- if(!peer?.tag||!recent(peer.at,3750)||!(peer.until>start&&peer.until<=peer.at+3800)){
-   return join()||basic(end,owner)
- }
- // A maintenance invocation can use a peer's complete result. Keep enough
- // time for its own recovery if the widget only managed a partial read.
- const stop=Math.min(peer.until,end-(run?75:1050))
- for(const delay of [85,155,210,250,300,300,200,180,170,170,140,120,100,100,100,100]){
-   const wait=Math.min(delay,stop-Date.now())
-   if(wait<=0)break
-   if(typeof g.setTimeout==='function')await new Promise<void>(r=>g.setTimeout(r,wait))
-   else {
-     const sig=g.AbortSignal?.timeout?.(wait)
-     if(!sig?.addEventListener)break
-     await new Promise<void>(r=>sig.addEventListener('abort',()=>r(),{once:true}))
-   }
-   if(epoch!==epoch525()||beforeReset(peer.at))break
-   const current=get(key)
-   if(current?.tag!==peer.tag||get('basic451')?.started>=peer.at){
-     const result=join()
-     if(result)return result
-     if(current?.tag!==peer.tag)break
-   }
- }
- const valid=epoch===epoch525()&&!beforeReset(peer.at)&&!hidden521(peer.at)
- if(valid){
-   const result=join()
-   if(result)return result
-   // Only one waiter may take over a failed or expired lease.
-   if(end-Date.now()>=900&&!get('access521')?.disabled){
-     const retry=await readOwn()
-     if(retry)return retry
-   }
- }
- const old=valid?previousBase():null
- if(run)markWidget(run,'共享读取未完成',{joined562:true})
- const stale=old&&old.stats&&recent(old.started,1800000)&&!(get('partial520')?.at>old.started)?old:null
- return {...stale,waiting562:peer.at,started:stale?.started||0,when:0,partAt:stale?.stats.at510||0,
-   times:stale?{st:stale.started,stats:stale.stats.at510}: {},complete:false,fresh:false,reused:true,
-   issue:valid?'同轮读取未完成':'统计来源或授权已变化'}
-}
-
 async function widgetBase562(run:Run,end:number,known:number){
  if(run.id||run.tapAt||!sizes501.includes(run.size)||!['常规','打开脚本'].includes(run.source))
    return basic(end,run.size)
- return sharedBase562(run.size,end,known,run)
+ return sharedBase562(run.size,end,known,stage=>markWidget(run,stage,{joined562:true}))
 }
 
 function log526(run:Run,note:string){
@@ -204,7 +134,21 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
   const initial=!run.tapAt&&(run.cold||run.interrupted||!!(run as any).repair527)
   const quick=initial||!!run.id&&!['快照逾期','版本升级'].includes(run.source)
   const priorFull=previousBase()
-  const old=get('partial520')?.at>Number(priorFull?.started??priorFull?.when??0)?null:priorFull
+  const partialAt=get('partial520')?.at
+  const old=partialAt>Number(priorFull?.started??priorFull?.when??0)?null:priorFull
+  // E/F never fall through to a producer, even on empty or revoked storage.
+  if(large&&(run.trial==='E'||run.trial==='F')){
+    const full=!!(old?.stats&&old.st?.startedAt&&old.mm&&old.stats.at510===old.started&&old.st.startedAt<=old.started)
+    const b=full?old:peer521(null)
+    const match=run.trial==='E'&&b?cachedRoutes(b):null
+    const routes=match?readSites548(match):null
+    markWidget(run,'本地对照',{basic:full?b.when:0,mcp:full?'正常':'部分成功',cache:'优先渲染',
+      skipFill:true,cacheAt:b?.when||b?.partAt||0,note:'只读共享数据，不采集'})
+    return {...(b||{}),waiting562:full?0:Math.max(partialAt||0,priorFull?.started?priorFull.started+1:0),when:full?b.when:0,complete:full,reused:true,quick:true,paths:routes?.paths,report:routes?report(routes):null}
+  }
+  const reuseFrame=(routes:Context|null|undefined,data:any)=>({
+    ...old,complete:true,reused:true,fresh:true,report:data,quick:true,paths:routes?.paths
+  })
   const partial=run.handoff546?.partAt
   if(partial&&!hidden521(partial)&&run.handoff546.epoch===epoch525()&&!(priorFull?.started>=partial)){
     const p=peer521(null)
@@ -237,7 +181,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
           markWidget(run,'IP 复查直读',{ipRead560:true,basic:old.when,mcp:'正常',cache:'优先渲染',cacheAt:old.when,
             retryAt:Math.min(retryTarget(routes)||Infinity,Date.now()+300000),skipFill:true,untested:q.pending,
             unresolved:q.missing>0,pending:q.pending+q.missing,note:'IP 独立计时，保留完整统计原采集时间'})
-          return {...old,complete:true,reused:true,fresh:true,report:report560,quick:true,paths:routes?.paths}
+          return reuseFrame(routes,report560)
         }
       }
     }
@@ -262,7 +206,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     markWidget(run,'轻测结果直读',{basic:old.when,mcp:'正常',cache:'复用共享快照',cacheAt:old.when,
       retryAt:retryTarget(routes),skipFill:true,untested:queue.pending,unresolved:queue.missing>0,
       pending:queue.pending+queue.missing,note:'测速与基础快照独立计时'})
-    return {...old,complete:true,reused:true,fresh:true,report:data,quick:true,paths:routes?.paths}
+    return reuseFrame(routes,data)
   }
   // An overdue large layout must be able to consume a fresh generation even
   // when a maintenance ticket is absent. Never turn a tap into a cache read.
@@ -282,14 +226,20 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     old.started<=old.when&&old.stats.at510===old.started&&old.st.startedAt<=old.started&&
     (!old.stats.epoch525||old.stats.epoch525===epoch525())&&!hidden521(old.started)&&
     !!(matchedRoutes=cachedRoutes(old))?.paths?.slice(0,targets.length).some(Boolean))
-  const sync558=!catchup555&&syncRead558(run,old)
+  // Consume a new generation once per slot. An unchanged generation must leave
+  // a path to autonomous sampling and deferred platform checks on the next wake.
+  const direct540=!!(prior555?.card&&!prior555.direct540&&routine539(run)&&!catchup555&&!protected531&&prior555.basic>0&&
+    old?.when>prior555.basic&&old.owner!==run.size&&recent(old.started,90000)&&
+    (!run.targetAt||run.targetAt<=old.when||run.targetAt>run.begin)&&
+    ['维护','手动','大','竖屏','中','小'].includes(old.owner)&&reusable531(old))
+  const sync558=!catchup555&&!direct540&&syncRead558(run,old)
   // The pending ticket was partial at startWidget(), but a full writer may
   // have committed before frame(). Do not launch a second counter read.
   const promoted560=!!(partial&&!run.tapAt&&['维护同步','尺寸协同','疑似点击联动','节点延迟'].includes(run.source)&&recent(old?.started,300000)&&
       recent(old?.when,300000)&&maintenanceOn()&&versioned(deliveryKey546)?.id===run.handoff546.id&&
       recoveredPart560(run.handoff546,old))
   const afterPart559=promoted560||!catchup555&&recovered559(run,old)
-  if(protected531||afterPart559||sync558||catchup555||run.handoff546&&run.source!=='下载轻测'&&fits546(run.handoff546,old)&&
+  if(direct540||protected531||afterPart559||sync558||catchup555||run.handoff546&&run.source!=='下载轻测'&&fits546(run.handoff546,old)&&
       (run.source!=='基础按钮'||old.started>=run.tapAt)){
     // The intent already collected this generation. No second stats/board/network
     // job on the display path, even without routes or during a family change.
@@ -309,38 +259,41 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
           retryAt=Math.min(retryAt||Infinity,Date.now()+300000)
       }catch{missing=12;retryAt=Date.now()+300000}
     }
-    if(protected531||catchup555||sync558||afterPart559)retryAt=Math.min(retryAt||Infinity,Date.now()+300000)
-    markWidget(run,protected531?'重复启动直读':afterPart559?'分项后直读':sync558?'协同快照直读':catchup555?'落后尺寸直读':'维护快照直读',{afterPart559,sync558,catchup555,basic:old.when,mcp:'正常',cache:'优先渲染',cacheAt:old.when,
-      skipFill:true,untested:pending,unresolved:missing>0,pending:pending+missing,retryAt,
-      note:protected531?'已复用同一完整快照，未重新采集':afterPart559?'统计已恢复，读取完整新快照':sync558?'协同使用已提交的完整快照':catchup555?'先提交共享快照，排行和平台另行复查':'直接使用维护快照，分项按期复查'})
-    log526(run,protected531?'同一快照重新显示，不重复联网':afterPart559?'分项后直读 · 使用恢复后的完整快照':sync558?'协同快照直读 · 不重复联网':catchup555?'落后尺寸直读 · 本轮不等待联网':'维护同步 · 使用共享快照，保留独立复查')
-    return {...old,complete:true,reused:true,fresh:true,report:data,quick:true,afterPart559,sync558,catchup555,paths:routes?.paths}
+    if(direct540||protected531||catchup555||sync558||afterPart559)retryAt=Math.min(retryAt||Infinity,Date.now()+300000)
+    const kind=direct540?'新代次直读':protected531?'重复启动直读':afterPart559?'分项后直读':sync558?'协同快照直读':catchup555?'落后尺寸直读':'维护快照直读'
+    const note=afterPart559?'统计已恢复，读取完整新快照':catchup555?'先提交共享快照，排行和平台另行复查':'复用共享快照，分项按期复查'
+    markWidget(run,kind,{afterPart559,sync558,catchup555,basic:old.when,mcp:'正常',cache:'优先渲染',cacheAt:old.when,
+      skipFill:true,untested:pending,unresolved:missing>0,pending:pending+missing,retryAt,note})
+    log526(run,kind+' · '+note)
+    return {...reuseFrame(routes,data),direct540,afterPart559,sync558,catchup555}
   }
-  // v5.3.4: pure-render only when shared snapshot is real, fresh (<=15m covering target or <=2m grace), has routes, and no local backlog requires self-collection.
+  // Only reuse a fresh, complete snapshot when no work is pending.
   const target539=Number((run as any).targetAt)||0
   const covered539=target539>0&&!!old&&old.when>=target539&&recent(old.when,900000)
   const grace539=!!old&&recent(old.when,120000)&&(!target539||target539<=old.when||target539>run.begin)
-  const cached539=routine539(run)&&old&&old.stats&&old.st&&old.rows&&(covered539||grace539)?cachedRoutes(old):null
+  const eligible539=routine539(run)&&old?.stats&&old.st&&old.rows&&old.when>0&&(covered539||grace539)
+  const cached539=eligible539?cachedRoutes(old):null
   const routes539=large&&cached539?readSites548(cached539):cached539
-  const idle542=priority527()||!large&&!helpers526()||!!routes539&&!needs526(routes539)&&
-    (!onStats&&!helpers526()||!boardDue526({...old,complete:true}))
-  if(routine539(run)&&old&&old.stats&&old.st&&old.rows&&old.when>0&&(covered539||grace539)&&(!!routes539||!large&&old.st.flowMode!=='rule')&&idle542){
+  const idle542=eligible539&&(priority527()||!large&&!helpers526()||!!routes539&&!needs526(routes539)&&
+    (!onStats&&!helpers526()||!boardDue526({...old,complete:true})))
+  if(idle542&&(routes539||!large&&old.st.flowMode!=='rule')){
     const data539=large&&routes539?report(routes539):null
     markWidget(run,'快照直读',{basic:old.when,mcp:'正常',cache:'优先渲染',skipFill:true,cacheAt:old.when,note:'快照已覆盖本轮目标或刚更新，仅渲染共享快照'})
     log526(run,'常规启动复用已覆盖本轮目标的共享快照，不发起网络采集')
-    return {...old,complete:true,reused:true,fresh:true,report:data539,quick:true,paths:routes539?.paths}
+    return reuseFrame(routes539,data539)
   }
   if(run.tapAt&&run.source==='基础按钮'&&old?.started>=run.tapAt&&old?.stats&&recent(old.when,45000)){
     const match=cachedRoutes(old),routes=large&&match?readSites548(match):match
     const data=large&&routes?report(routes):null
     markWidget(run,'点击快照直读',{retryAt:retryTarget(routes),basic:old.when,mcp:'正常',cache:'复用共享快照',skipFill:true,cacheAt:old.when,note:'本轮不等待排行与联网检测'})
     log526(run,'点击复用本次采集，排行独立更新')
-    return {...old,complete:true,reused:true,fresh:true,report:data,quick:true,paths:routes?.paths}
+    return reuseFrame(routes,data)
   }
   if(initial&&old&&recent(old.when,['版本升级','快照逾期'].includes(run.source)?(onStats?300000:60000):300000)&&!['强制重读','保存授权','基础按钮','节点流量','下载轻测','下载深测','节点延迟','IP 检测'].includes(run.source)){
-    const cached=cachedRoutes(old)
+    const match=cachedRoutes(old),cached=large&&match?readSites548(match):match
     const data=large&&cached?report(cached):null
-    markWidget(run,'本地首屏',{basic:old.when,mcp:'正常',cache:'首屏复用',retryAt:retryTarget(cached),skipFill:true,untested:large?(cached?backlog(cached).pending:12):0,unresolved:large&&backlog(cached).missing>0,cacheAt:old.when,note:'优先显示正式布局'})
+    const q=large?backlog(cached):null
+    markWidget(run,'本地首屏',{basic:old.when,mcp:'正常',cache:'首屏复用',retryAt:retryTarget(cached),skipFill:true,untested:q?(cached?q.pending:12):0,unresolved:!!q?.missing,cacheAt:old.when,note:'优先显示正式布局'})
     log526(run,'首屏复用，暂缓补测')
     return {...old,complete:true,report:data,quick,paths:cached?.paths}
   }

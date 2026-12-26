@@ -77,6 +77,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
       batch:run.handoff546?.id,expected:run.handoff546?.basic||run.handoff546?.partAt,
       tap:run.tapAt||undefined,target:run.targetAt||undefined,cold:run.cold||undefined}
    const context=priorRuns531.get(run)
+   if(run.trial)x.trial=run.trial
    if(context?.stale)x.stale531=context.stale
    if(context?.replay)x.replay531=context.replay.id
    flightV53.set(run,x)
@@ -91,7 +92,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
     x.kind=i.kind==='all'||i.kind==='regular'?i.kind:undefined;x.board=i.board||0;x.split=i.split||undefined
     x.reuse=i.reuse||x.reuse;x.aligned=i.rebuilt||x.basic!==x.readAt||undefined
     x.ip=i.ip||undefined;x.speed=i.speed||undefined;x.latency=i.latency||undefined
-    x.layout=i.layout;x.platform=i.platform||undefined;x.pending=i.pending||undefined
+    x.direct540=i.direct540||undefined;x.layout=i.layout;x.platform=i.platform||undefined;x.pending=i.pending||undefined
   }else if(stage==='已提交'){
     if(i.fallback&&x.post){x.originalPost=x.post;x.bridge=undefined}
     x.ip=i.ipSample560||x.ip;x.speed=i.speed?.rev||x.speed;x.latency=i.latencyAt||x.latency
@@ -111,7 +112,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
       i.tapBasic>prev.basic&&i.tapBasic<run.begin&&recent(i.tapBasic,300000)&&
       x.stat>0&&x.stat<=i.tapBasic&&recent(x.stat,300000)
     x.protected531=i.card&&!i.fallback&&i.tapBasic?context?.anchor||
-        (advance531||ownDiagV53.get(run)?.catchup555||run.staleTap||(run as any).reshow531?now:undefined):undefined
+        (advance531||context?.repeat===i.tapBasic||ownDiagV53.get(run)?.catchup555||run.staleTap||(run as any).reshow531?now:undefined):undefined
     x.card=!!i.card;x.basic=i.fallback?0:i.tapBasic||0;x.part=i.part558||0;x.board=i.boardAt||x.board
     x.code=!i.fallback&&!i.chart?.error&&i.card&&/^\d{4}$/.test(i.displayCode)?i.displayCode:undefined
     x.buildMs=i.timing555?.build;x.ready=i.readyAt||now
@@ -122,7 +123,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
     x.bridge=i.at
   }else if(stage==='提交返回'){
     if(!x.post)return
-    x.end=now;x.prepared=false
+    x.end=i.returned??now;x.prepared=false
   }else if(stage==='执行异常'||stage==='简化提交失败'){
     x.failed=x.failed||now
     if(stage==='简化提交失败')x.doubleFail=true
@@ -154,10 +155,11 @@ export function reloadV53(token:string){
   if(token&&d?.id===token&&t?.token===token)batchV53(token,t.retry548?d.at:t.at,d.origin,{request:Date.now()})
  }catch{}
 }
+export function cached535(p:any){return ['首屏复用','复用共享快照','优先渲染'].includes(p.cache)}
 
 export function recordRegular(now:number,ok:boolean,prior:any,pending=false){
   const h=regularHistory(prior.size)
-  const next=[{at:now,tag:prior.tag,pending,candidate:ok,mem:prior.cache==='已写入'?prior.mem:undefined,version:prior.version,ok:ok&&!pending,reused:prior.cache==='首屏复用'||prior.cache==='复用共享快照'||prior.cache==='优先渲染',basic:prior.basic||0},...h]
+  const next=[{at:now,tag:prior.tag,pending,candidate:ok,mem:prior.cache==='已写入'?prior.mem:undefined,version:prior.version,ok:ok&&!pending,reused:cached535(prior),basic:prior.basic||0},...h]
   if(!pending)savePoints514(prior.size,next)
   memo('regularLog474'+prior.size,next.slice(0,12))
 }
@@ -171,11 +173,13 @@ export function finishRegular562(run:Run,fallback:boolean){
   delete row.tag
   delete row.pending
   delete row.candidate
+  const reused=row.reused
+  delete row.reused
   memo('regularLog474'+run.size,rows)
   if(!row.ok)return
   savePoints514(run.size,rows)
   const key='regular474'+run.size
-  if(!row.reused&&!(versioned(key)?.at>=row.at))memo(key,{at:row.at,version:run.version})
+  if(!reused&&!(versioned(key)?.at>=row.at))memo(key,{at:row.at,version:run.version})
 }
 
 export function regularHistory(size='大'):any[]{
