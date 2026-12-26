@@ -1,7 +1,7 @@
-import {instanceReportV53,optionsV53,batchesV53,seenOptionsV53,confirmV53,reloadV53,noteForeground562,beforeOpen546,prepareDelivery546,deliveryStatus546,lightDelivery546,toggleLight546} from './checks'
+import {reshow531,instanceReportV53,optionsV53,batchesV53,seenOptionsV53,confirmV53,reloadV53,noteForeground562,beforeOpen546,prepareDelivery546,deliveryStatus546,lightDelivery546,toggleLight546} from './checks'
 import {includeDirectV53,setDirectV53,classic561,setClassic561,distribution529,setDistribution529} from './checks'
-import {code530,toggle530,summary530,controls531,choose531,shown528,confirm528} from './checks'
-import {begin527,end527,detail527,watch527,enabled527,modes527,portraitMode527,setPortrait527,request527} from './checks'
+import {code530,toggle530,controls531,choose531} from './checks'
+import {begin527,end527,watch527,enabled527,modes527,portraitMode527,setPortrait527,request527} from './checks'
 import {openTap,setOpenTap,refreshZone,noteTap} from './checks'
 import {probeText,tapInfo,delivery532} from './checks'
 import {helpers526,toggleHelpers526,cooperation526} from './checks'
@@ -402,6 +402,10 @@ function Setup() {
       {line('近期记录',traceBatch?'取消批次筛选':'已选',()=>{selectBatch('');traceNotify('')})}
       {batches.slice(0,12).map(b=><VStack key={b.id}>{line(b.title,traceBatch===b.id?'✓':'追踪',()=>{selectBatch(b.id);traceNotify('')})}</VStack>)}
       {action('复制实例记录',()=>copy520(summary,traceNotify))}
+      {!traceBatch&&/^(大|竖屏)\./.test(traceKey)?<VStack alignment="leading" spacing={5}>
+        {hint('若桌面仍是旧画面，可用五分钟内的完整共享快照再次申请显示。Scripting 会请求重载全部组件，所选实例本次显示四位码。五分钟内限一次。')}
+        {action('桌面仍旧，重提当前快照',async()=>traceNotify(hasKey()?await reshow531(traceKey,()=>Widget.reloadAll()):'请先设置本机授权'))}
+      </VStack>:null}
       {traceMsg?hint(traceMsg):null}
       {hint('按本机记录核对。未见启动也可能是记录过期或存储不可用。提交返回不能确认桌面已换图。下方仅在实际看到同一实例的画面码后确认。')}
       {traceKey&&!traceBatch?seenOptionsV53(traceKey).map(x=><VStack key={x.id}>
@@ -456,19 +460,7 @@ function Setup() {
           setCode(!showCode)
           await requestFrame('竖屏核对码')
         })}
-        {fold('竖屏提交与间隔',()=><VStack spacing={6}>
-          {hint('最近 48 小时最多 96 次正式布局提交调用，列出最近 6 次。间隔仅统计常规提交对应的启动。下次目标由系统安排，提交返回无法确认桌面重绘。')}
-          <Text font={13}>{summary530()}</Text>
-        </VStack>)}
-        {fold('核对桌面显示码',()=><VStack spacing={7}>
-          {hint('只有桌面实际显示相同标记和代码时才点确认。未出现记录时收起再展开，检查绑定或测试 safe。')}
-          {(shown528()||[]).map(x=>x?<VStack key={x.slot}>
-            {x.confirmed?hint(x.slot+' · '+x.code+' 已人工确认'):action('确认看到 '+x.slot+' · '+x.code,()=>showPortrait(confirm528(x.slot,x.begin,x.code)))}
-          </VStack>:null)}
-        </VStack>)}
-
-        {fold('查看竖屏执行阶段',()=><Text font={13}>{detail527()}</Text>)}
-        {hint('同一脚本有多个竖屏时，分别设置参数 p1 至 p4，按标记核对。只测试点击可填 tap，完成后清空或恢复原参数。')}
+        {hint('画面码和提交记录请在「刷新诊断 → 按实例追踪刷新」核对。同尺寸多个组件分别使用 p1 至 p4。')}
         {fold('参与自动恢复的尺寸',()=><VStack spacing={8}>
           {['小','中','大','竖屏'].map(k=><VStack key={k}>{flip(k+' · 自动恢复',enabled527(k),()=>{
             const on=!enabled527(k)
@@ -482,23 +474,22 @@ function Setup() {
         {hint('展开只读取本地记录。收起后再次展开可重读。')}
         {hint(sourceCounts523())}
         {fold('按实例追踪刷新',tracePageV53)}
-        {fold('维护后各尺寸提交',()=><VStack alignment="leading" spacing={5}><Text font={13}>{deliveryStatus546()}</Text>{hint('按最近一次维护重载匹配。样本和重载的匹配期限均为 5 分钟。后续独立快照单列。保持原尺寸核对桌面时间。等待秒数从申请重载算到组件启动。分来源合并表示常规和 DoH 两部分统计已合并。分项返回表示统计超时，其他数据已提交。「恢复后完整返回」表示提交前已读到恢复后的整份快照。旧统计保留原时间，采集满 30 分钟后再渲染时隐藏。未使用的尺寸可忽略。提交不等于桌面已绘制。')}</VStack>)}
+        {fold('维护后各尺寸提交',()=><VStack alignment="leading" spacing={5}><Text font={13}>{deliveryStatus546()}</Text>{hint('按维护批次匹配，交接与样本均在五分钟内有效。后续独立快照单列。分项返回表示统计未取齐。')}</VStack>)}
         {fold('四尺寸协同记录',()=><Text font={13}>{cooperation526()}</Text>)}
         {fold('平台自动补测',()=><Text font={13}>{autoCoverage()}</Text>,'组件 '+automaticCount())}
-        {fold('刷新按钮与后台调度',()=><VStack spacing={6}><Text font={13}>{tapInfo()}</Text><Text font={13}>{delivery532()}</Text>{hint('顶部时间对应基础快照。中号显示延迟和下载结果，秒级记录见上方提交明细。大号和竖屏在重测或轻测后 10 分钟内显示到秒。灰色速度为历史值，失败时间见最近轻测。目标到期仍无启动时，请查看四尺寸协同记录。大号和竖屏的「准备」包含数据读取与等待，「组装」为脚本生成界面的耗时，均不包含 iOS 绘制。落后尺寸直读会先用近期共享快照，随后申请复查。断档只计算常规启动，交互和协同唤醒另计。未取得返回记录不代表失败，桌面显示请核对版本和时间。收起再展开重读。')}</VStack>)}
+        {fold('刷新按钮与后台调度',()=><VStack spacing={6}><Text font={13}>{tapInfo()}</Text><Text font={13}>{delivery532()}</Text>{hint('顶部是基础快照。测速与排行独立计时，灰色速度是历史值。耗时只计脚本执行。目标到期仍未启动时，请核对四尺寸协同记录。')}</VStack>)}
         {fold('桌面点击自检',()=><VStack spacing={6}><Text font={13}>{probeText()}</Text>{hint('将一个组件的参数改为 tap，点一次自检后收起再展开这里。清空参数恢复面板。')}</VStack>)}
-        {fold('最近桌面操作',()=><Text font={13}>{tapInfo()}</Text>)}
-        {fold('各尺寸刷新记录',()=><Text font={13}>{diagnostics()}</Text>)}
+        {fold('检测与缓存核对',()=><Text font={13}>{diagnostics()}</Text>)}
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals())})}
           {action('升级前三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals(true))})}
-          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.3.0','5.2.62','5.2.61','5.2.60','5.2.59','5.2.58','5.2.57','5.2.56','5.2.55','5.2.54','5.2.53','5.2.52','5.2.51','5.2.50','5.2.49','5.2.48','5.2.47','5.2.46','5.2.45','5.2.44','5.2.43','5.2.42','5.2.41','5.2.40','5.2.39','5.2.38','5.2.37','5.2.36','5.2.35','5.2.34','5.2.33','5.2.32','5.2.31','5.2.30','5.2.29','5.2.28','5.2.27','5.2.26','5.2.25','5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
+          {action('本版启动与提交统计',()=>{setIntervalCopy('');showCadence(intervalSummary())})}
           {hint('近三版含当前版本，升级前三版从上一版本往前计算。近 24 小时，每个尺寸最多 120 个采集时间。本版将按钮请求重载后 12 秒内的联动启动单列，旧版沿用原记录。可复制下方统计，未完成间隔不计入中位数。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?action('复制当前间隔统计',()=>copy520(cadence,setIntervalCopy)):null}
           {intervalCopy?hint(intervalCopy):null}
           {cadence?<Text font={13}>{cadence}</Text>:null}
         </VStack>)}
-        {fold('如何读懂诊断？',()=>hint('本版按尺寸保留近 24 小时最多 120 次常规启动，另保留最近 12 次快速启动。30 秒未返回计为未确认，可能仍在运行。旧版持续未启动时，协同重试间隔逐步从 5 分钟延长到 10、15、30 分钟。竖屏超大号请看「竖屏」记录。标题旁的 ↻ 更新基础数据，必要时核对线路。常规排除已识别的点击、维护、协同和打开脚本的重载，含首次运行。系统未标记的尺寸切换可能混入。常规间隔排除手动快速提交，下次请求目标由系统安排执行。提交记录区分发起与返回，无法确认桌面已显示。首次直接显示正式布局，优先使用 5 分钟内的本地快照，过期时限时重读。刷新记录列出各尺寸的快照、提交、下次目标和常规间隔。早晚时间比较本轮启动与上一次请求目标。主线路延迟核对四种尺寸，下载核对中号、大号和竖屏超大号。记录只表示脚本提交，无法证明桌面已经更新。本版快照间隔只计算已返回的完整快照，按快照时间去重。直读比例以常规启动中已返回的近期快照为分母。旧版间隔可能包含未返回的提交。精简模式单独记录。点击“手动刷新基础信息”更新数据。小组件参数填 safe 可使用精简模式，清空恢复完整界面。标题栏按设置显示快照采集时刻或已过去的时间，绿色时钟显示隧道运行时长。时钟按最近确认的隧道启动时间计时，重启后等新快照校正。旧快照或系统不支持时显示采集值。快照颜色取决于本轮渲染时的数据状态。5.2.0 起偏差按近 24 小时内有目标的常规启动计算，旧版按提交计算，正数表示晚于目标。出口核对与底部属性检测分开计时。若仍见旧版标题，核对下方启动和提交版本及桌面绑定。出口变化仅用本机比较标记判断，不保存完整 IP。'))}
+        {hint('提交后仍显示旧画面时，先核对实例与画面码。超过 30 秒未见返回的提交记为未确认。')}
       </VStack>,'本地记录')}
       {card('网络诊断',<VStack alignment="leading" spacing={9}>
         {fold('平台检测依据',()=><VStack alignment="leading" spacing={9}>
@@ -539,7 +530,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.0 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.2 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&picked?card('桌面操作',<VStack spacing={8} alignment="leading">
       {hint(key==='base'||key==='board'||key==='range'?'核对本机 Loon 数据并请求桌面刷新。':'会联网检测，可能使用蜂窝和代理流量。')}
       {action(picked[1],runPicked,true)}
@@ -681,7 +672,7 @@ async function main() {
     }catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.0',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.2',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

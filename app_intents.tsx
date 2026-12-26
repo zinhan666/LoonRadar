@@ -51,7 +51,7 @@ async function refresh532(p:{family:string,slot?:string,scope?:number,stamp?:num
    if(!message){
      if(queue532(p.family,source,tag,p)){
        noteTap(tag,source,'已登记，采集基础快照')
-       message=await capture532(tag,source)
+       message=await capture532()
      }else message='登记失败，请检查存储'
    }
  }catch{message='登记异常'}

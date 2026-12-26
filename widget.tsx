@@ -1,14 +1,13 @@
 import {lightDelivery546,mediumIP558,lightHint549} from './checks'
 import {receipt532,code530,classic561,distribution529} from './checks'
-import {links528,openTap} from './checks'
-import {slot527,portraitMode527,wants527,trace527} from './checks'
-import {Base532Intent,Range532Intent,Board532Intent,BaseIntent,BoardIntent,RangeIntent,MediaIntent,AIIntent,DownloadIntent,IPRefreshIntent,RefreshIntent,DirectIntent} from './app_intents'
+import {slot527,portraitMode527,wants527} from './checks'
+import {Range532Intent,Board532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent,DirectIntent} from './app_intents'
 import {probeText} from './checks'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
 import { resetControls531,controlMode,tapControl, theme500, Radar, PanelHeader, statistics558, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { stats525,hidden521,resultTimes,requestPeers,peerResult,boardStamp,flowLayout,ranges, flowScope, flowBytes, widgetBoard526, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
+import { stats525,hidden521,resultTimes,requestPeers,peerResult,boardStamp,flowLayout,ranges, flowScope, flowBytes, widgetBoard526, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, startWidget, markWidget, frame, within } from './checks'
 import { Link, VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
@@ -52,15 +51,12 @@ const taggedV53=partsV53.length<=2&&partsV53.filter(x=>/^p[1-4]$/.test(x)).lengt
 const slot=taggedV53?slot527(partsV53.find(x=>/^p[1-4]$/.test(x))!):portrait?slot527(rawV53):'默认'
 const flowParameter=taggedV53?partsV53.find(x=>x==='summary'||x==='classic')||'':rawV53
 const preset=portrait?portraitMode527():0
-const compact484=preset===2||String((Widget as any).parameter||'').trim().toLowerCase()==='safe'
+const compact484=preset===2||rawV53==='safe'
 const supported=['systemSmall','systemMedium','systemLarge','systemExtraLargePortrait'].includes(family471)
-const testing=String((Widget as any).parameter||'').trim().toLowerCase()==='tap'
+const testing=rawV53==='tap'
 const run=supported&&!testing?startWidget(compact484?'safe':family471,slot):null!
 const recovery=portrait&&!testing&&!compact484&&wants527(slot)
 if(recovery)(run as any).repair527=true
-function trace(phase:string,extra:any={}){
- if(portrait&&!testing)trace527(slot,run.begin,phase,extra)
-}
 // A missing request counter must not freeze a separately verified tunnel.
 function header551(base:any,stamp:number,mode:string){
  const st=base?.st,at=Number(base?.complete?base.started||stamp:base?.times?.st||0)
@@ -110,15 +106,17 @@ function mediumPurity558(last:any){
   if(last.cached)return {value:'历史 '+n,color:T2}
   return {value:String(n),color:purityTint558(n,false)}
 }
-const tagged=portrait&&!compact484&&!testing&&(slot!=='默认'||code530())
-const code528=tagged||!portrait&&slot!=='默认'&&!testing&&!compact484?String(Math.floor(Math.random()*10000)).padStart(4,'0'):''
+const verify531=!!(run as any)?.reshow531
+const tagged=portrait&&!compact484&&!testing&&(slot!=='默认'||code530()||verify531)
+const code528=tagged||!portrait&&(slot!=='默认'||verify531)&&!testing&&!compact484?String(Math.floor(Math.random()*10000)).padStart(4,'0'):''
 let assembly528=0,mode555=''
+let chartInfo:{rows:number,segments:number,ms:number,scope?:number,error?:boolean}|undefined
 let pending534=false,boardAt=0,submittedBasic533=0,part558=0
 let coverage:number[]=[]
 let firstDeadline=Infinity,lightRetry551=false
 let latencyAt492=0,ipSample560=0
 let sync491:{rev:number,reason:string}|undefined
-async function present(view:any,policy:any,card=''){ 
+async function present(view:any,card=false){ 
   const ready555=Date.now()
   const timing555=assembly528?{prepare:Math.max(0,assembly528-run.begin),build:Math.max(0,ready555-assembly528),mode:mode555}:undefined
   const earliest=ready555+1000
@@ -126,14 +124,12 @@ async function present(view:any,policy:any,card=''){
   const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline))
   const trigger=date===Math.max(earliest,firstDeadline)?(lightRetry551?'轻测缓存复查':'首屏复查'):undefined
   // Scripting may tear down this context at present(). Persist the attempt first.
-  try{trace('发起提交',{preparedOnly:true,normal:!recovery&&run.source==='常规',target:date,preview:!card,code:card?code528:'',buildMs:assembly528?Date.now()-assembly528:undefined})}catch{}
   try{if(hasKey()&&card)boot481(run)}catch{}
-  try{markWidget(run,'已提交',{preparedOnly:true,card,date,timing555,readyAt:ready555,displayCode:code528,tapBasic:submittedBasic533,part558,boardAt,boardPending:pending534,coverage,coverageAt:Math.max(0,...coverage),trigger,speed:sync491,latencyAt:latencyAt492,ipSample560})}catch{}
-  const presenting=Date.now()
-  try{markWidget(run,'桥接调用',{at:presenting})}catch{}
+  try{markWidget(run,'已提交',{preparedOnly:true,card,date,timing555,chart:chartInfo,readyAt:ready555,displayCode:code528,tapBasic:submittedBasic533,part558,boardAt,boardPending:pending534,coverage,coverageAt:Math.max(0,...coverage),trigger,speed:sync491,latencyAt:latencyAt492,ipSample560})}catch{}
+  try{markWidget(run,'桥接调用',{at:Date.now()})}catch{}
   // Finish presentation handoff before triggering any peer reloadAll() so heavy views are not preempted mid-commit.
-  await Widget.present(view,{...policy,date:new Date(date)})
-  try{receipt532(run);trace('提交返回',{preparedOnly:false,submitMs:Date.now()-presenting})}catch{}
+  await Widget.present(view,{policy:'after',date:new Date(date)})
+  try{receipt532(run)}catch{}
   if(card&&(!run.handoff546||Date.now()-run.handoff546.at>=90000))try{
     if(requestPeers(run)){
       try{await within(Promise.resolve(Widget.reloadAll()).then(()=>peerResult(run,true),()=>peerResult(run,false)),Date.now()+250)}
@@ -161,9 +157,7 @@ async function main() {
   const large = portrait||family471==='systemLarge'
   const small = Widget.family === 'systemSmall'
   const tight=dimension528((Widget as any).displaySize?.width,155)<155
-  trace('开始读取',{dim:w528+' × '+h528,code:code528,interrupted:run.interrupted,interaction:compact484?'无按钮':['经典原生','精简原生','全链接','只读'][controlMode()],source:recovery?'恢复':run.source,mode:compact484?'诊断':preset===1?'稳定':'标准'})
-  const safe=compact484
-  if(safe){
+  if(compact484){
     const key=hasKey()
     let snap=key?local481():null
     const attempt=Date.now()
@@ -176,17 +170,15 @@ async function main() {
     const time=new Date(Date.now()).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
     const date=Date.now()+900000
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
-    trace('正在提交',{mode:'诊断',basic:snap?.when})
     markWidget(run,'已提交',{preparedOnly:true,date,card:'精简模式',mcp:'本地'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.3.0 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.3.2 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
       <Text font={10}>{!key?'请运行脚本设置 Key':'仅更新基础信息'}</Text>
     </VStack>,{policy:'after',date:new Date(date)})
-    trace('提交返回',{mode:'诊断',code:'',basic:snap?.when})
     try{receipt532(run)}catch{}
     return
   }
@@ -226,11 +218,11 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     firstDeadline=Infinity
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.3.0</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.3.2</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
       <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon Radar 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
-    </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
+    </VStack>)
     return
   }
   const selected = (index:number) => {
@@ -242,7 +234,6 @@ async function main() {
   }
 
   // A warm ranking must not hold the snapshot until the network budget runs out.
-  trace('基础返回',{readMs:Date.now()-run.begin,basic:stamp,owner:original?.owner||'未确认'})
   const haveBoard=big&&hasKey()&&savedBoard(scope)
   const boardTap=run.tapAt&&['节点流量','切换统计范围'].includes(run.source)
   const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
@@ -314,22 +305,19 @@ async function main() {
     const syncLight=!!run.handoff546&&run.source!=='下载轻测'&&lightDelivery546()
     const light=syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
     const stable=big&&(preset===1||light)
-    const reason=syncLight?'维护轻量':run.staleTap?'点击来自较旧画面':run.tapAt?'桌面点击':preset===1?'手选稳定':run.interrupted?'上次执行中断':slow?'耗时保护':recovery?'按需恢复':run.cold?'升级首屏':preset===1?'手选稳定':'正常'
     if(big&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
     mode555=stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
-    assemblingV53(mode555+(portrait?(preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())?' · 分色':' · 双行'):''))
-    trace('组装竖屏',{icons:light?0:6,mode:preset===1?'稳定':light?'轻量':'标准',reason,basic:stamp,owner:(original?.owner||'未确认')+(original?.reused||original?.started<run.begin?' · 复用':old?' · 回退':' · 新采集'),board:board?.at,boardScope:board?.scope,ip:report?.ipChecked||report?.ipWhen,platform:Math.max(0,...resultTimes(report).slice(0,12))})
+    const single=portrait&&preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
+    assemblingV53(mode555+(portrait?(single?' · 分色':' · 双行'):''))
     if(light&&preset!==1)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
     boardAt=board?.at||0
     pending534=!!(board?.partial||board?.retryMissing)
     coverage=resultTimes(report)
     const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest,
       aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections}
-    const label=cardLabel(result,downTest)
     if(portrait){
-      const totals=''
-      await submitPortrait528(props,board,stats?.at510||stamp,totals,label)
-    }else await present(<Radar {...props}/>,{policy:'after'},label)
+      await submitPortrait528(props,board,stats?.at510||stamp,single)
+    }else await present(<Radar {...props}/>,true)
     return
   }
   mode555=small?'小号':'中号'
@@ -378,44 +366,40 @@ async function main() {
       <HStack spacing={5}>{ai}{yt}</HStack>
     </VStack>
   ) : mediumRows()
-  await present(view, { policy: 'after', date: new Date(Date.now() + 15 * 60_000) },small?'小号正式布局':'中号正式布局')
+  await present(view,true)
 }
 void main().catch(async()=>{
   if(!supported||testing)return
-  trace('提交异常，尝试简化')
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
     markWidget(run,'已提交',{preparedOnly:true,date,fallback:true})
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.0</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
-    trace('简化视图提交返回')
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.2</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     try{receipt532(run)}catch{}
-  }catch{trace('简化提交失败');markWidget(run,'简化提交失败',{note:'未确认提交'})}
+  }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
 
 // The portrait branch constructs the node chart separately. Keep the shared metrics
 // and platform sections even if one traffic record cannot be displayed.
-async function submitPortrait528(props:any,board:any,stamp:number,totals:string,label:string){
+async function submitPortrait528(props:any,board:any,stamp:number,single:boolean){
  const available=Math.max(100,w528-40)
  const room=Math.max(0,h528-332)
  let chart
  try{
-   const single=preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
    const bar=single||!props.stable&&!!distribution529()
    const chartStart=Date.now()
    const layout=flowLayout(board,available,room,bar,single)
-   chart=NodePanel({board,stamp,totals,stable:props.stable,available,layout})
-   trace('排行已组装',{rows:layout.shown.length,chartMs561:Math.max(0,Date.now()-chartStart),
-     flow561:!layout.shown.length?'无明细':single?'分色':props.stable?'简化文字':'双行',
-     bar561:layout.distribution.length?'分布条 '+layout.distribution.filter(x=>x>0).length+' 段':single&&layout.shown.length?'待核对或无流量':'未绘制',waitMs:Math.max(0,assembly528-run.begin)})
+   chart=NodePanel({board,stamp,stable:props.stable,available,layout})
+   chartInfo={rows:layout.shown.length,segments:layout.distribution.filter(x=>x>0).length,
+     scope:board?.scope,ms:Math.max(0,Date.now()-chartStart)}
  }catch{
    chart=controlMode()===3?<Text font={10}>排行暂不可用</Text>:<Link url={props.setupURL}><Text font={11}>{tagged?slot+' '+code528+' · ':''}节点流量 · 排行显示异常，查看明细 ›</Text></Link>
-   trace('排行降级',{rows:0,boardError:true})
+   chartInfo={rows:0,segments:0,ms:0,error:true}
  }
  const view=Radar({...props,chart,height528:h528,mark:tagged?slot+' '+code528:''})
- await present(view,{policy:'after'},label)
+ await present(view,true)
 }
-function NodePanel({board,stamp,totals,stable,available,layout}:{stable:boolean,totals:string,board:any,stamp:number,available:number,layout:ReturnType<typeof flowLayout>}){
+function NodePanel({board,stamp,stable,available,layout}:{stable:boolean,board:any,stamp:number,available:number,layout:ReturnType<typeof flowLayout>}){
  const {card,blue,purple,muted,ink}=theme500
  const {shown,scale,pct,compact,distribution,spacious}=layout
  const gap=compact?2:3,thick=compact?4:5

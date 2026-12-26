@@ -1,4 +1,4 @@
-import {Base532Intent,Range532Intent,Board532Intent,BaseIntent,BoardIntent,RangeIntent,MediaIntent,AIIntent,DownloadIntent,IPRefreshIntent,RefreshIntent,DirectIntent} from './app_intents'
+import {Base532Intent,MediaIntent,AIIntent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
 import {lightHint549,openTap,controls531} from './checks'
 
 import * as Runtime from 'scripting'
@@ -213,13 +213,13 @@ export function Fresh491(p:any){
 export function PanelHeader(p:any){
   const mode531=controlMode(),mini=!!p.small,health=p.health||0
   const s=headerLayout556(mini),options=display500(),state=snapshotStyle556(p.stamp,health)
-  const version=p.mark==='A31'||options.version
+  const version=options.version
   const nameFont=s.tiny?9:s.narrow?10:s.wide?13:s.roomy?11.4:10.8
   const markSize=s.tiny?10:s.narrow?11:s.wide?15:13
   const brand=<HStack spacing={s.narrow?2:3}>
     {s.wave?<Image systemName="waveform.path.ecg" font={markSize-1} frame={{width:markSize,height:16}} foregroundStyle={blue}/>:null}
     <Text font={nameFont} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:s.title}} minScaleFactor={p.mark?0.6:0.78}>{p.instanceCode||(p.mark?'Loon Radar '+p.mark.slice(0,2):'Loon Radar')}</Text>
-    {version?<Text font={s.tiny?6.4:s.narrow?7:s.wide?9:s.roomy?7.9:7.4} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.0'}</Text>:null}
+    {version?<Text font={s.tiny?6.4:s.narrow?7:s.wide?9:s.roomy?7.9:7.4} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.2'}</Text>:null}
   </HStack>
   const refresh=()=><Fresh491 action={mode531} layout={s} options={options} state={state} health={health} stamp={p.stamp}/>
   const snapshot=tapControl('base',()=><Button intent={Base532Intent({family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0})} buttonStyle="plain">{refresh()}</Button>,refresh)

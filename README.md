@@ -20,12 +20,11 @@
 
 </details>
 
-## v5.3.0 更新
+## v5.3.2 更新
 
-- **按实例排查刷新**　四种尺寸都能用 `p1` 至 `p4` 区分同尺寸组件。打开「诊断 → 刷新诊断 → 按实例追踪刷新」，选择维护批次，查看启动、读取、组装、提交和返回记录。桌面实际显示可通过四位画面码人工核对。
-- **维护后的快照恢复**　修复同尺寸组件并发时回执互相覆盖的问题。统计超时后已先显示分项的组件，在交接窗口内再次启动时，可以读取已经恢复的完整快照。
-- **节点流量默认扣除直连**　排行、合计和占比同步扣除 DIRECT，顶部累计与请求统计保持原口径。在「概览 → 节点流量」可以重新开启「节点流量计入直连」。
-- **竖屏布局**　默认显示分色总条，圆点与色块按节点对应。参数 `classic` 可切回原双行布局。中号支持原生下载轻测和 IP 复查。
+- **大号和竖屏超大号**　读取到较新的完整快照后，减少短时间内重复重载。若桌面仍是旧画面，可在「诊断 → 刷新诊断 → 按实例追踪刷新」选择对应实例，点「桌面仍旧，重提当前快照」。
+- **刷新诊断**　合并竖屏重复日志。最近 3 个有效画面码可以人工核对，距上次正式卡片提交登记满 30 分钟时显示间隔。提交返回不能证明桌面已换图。
+- **保留四种尺寸与原生操作**　节点流量默认扣除 DIRECT，顶部累计不变。竖屏默认分色总条，参数 `classic` 可切换为双行。原脚本名、维护快捷指令和固定更新入口保持不变。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -40,7 +39,7 @@
 
 | 诊断 | 设置 |
 | :---: | :---: |
-| <img src="./ui-5218-diagnosis.png" alt="诊断页，平台自动补测、各尺寸刷新记录和版本对比" width="318"> | <img src="./ui-5218-settings.png" alt="设置页，更换 Key、切换快照格式和允许后台维护" width="318"> |
+| <img src="./ui-5218-diagnosis.png" alt="诊断页，平台自动补测、刷新记录和版本对比" width="318"> | <img src="./ui-5218-settings.png" alt="设置页，更换 Key、切换快照格式和允许后台维护" width="318"> |
 | 展开 **平台自动补测** 查看本地记录。要立即检测，请回到概览。 | 点 **本机 MCP Key** 更换授权，点 **切换快照格式** 选择时刻或已过去时长。 |
 
 **桌面仍显示旧版？** 在「概览 → 桌面绑定与刷新」核对脚本名称，点 **请求刷新所有尺寸**，稍后点 **重读提交记录**。绿色时钟显示隧道运行时长，判断数据是否更新请看快照时间。[查看刷新排查步骤](USAGE.md#更新后检查桌面)
@@ -90,7 +89,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.3.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.0) · [导入指定版 v5.3.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.0](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.0/LoonRadar-Share.scripting)
+- [v5.3.2 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.2) · [导入指定版 v5.3.2](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.2%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.2](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.2/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
