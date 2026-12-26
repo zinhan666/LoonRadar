@@ -20,12 +20,12 @@
 
 </details>
 
-## v5.2.53 更新
+## v5.3.0 更新
 
-- **定时维护遇到统计超时**　全量查询超时且时间充足时，按同一截止时刻分别读取常规和 DoH 请求，核对隧道和数据后合并。统计仍超时时，已核实的隧道状态、策略和内存可先更新，旧流量保留原采样时间。
-- **四尺寸同步**　小号、中号、大号和竖屏超大号共享快照，错峰请求刷新。保持当前尺寸，在「诊断 → 维护后各尺寸提交」查看各自的启动与提交。桌面重绘时间由 iOS 决定。
-- **测速与标题**　调整大号窄屏标题和隧道计时显示。大号、竖屏近 10 分钟的延迟重测和下载轻测结果显示到秒。轻测完成后可立即重测延迟，重复下载仍有冷却。
-- **平台补测**　小号和中号在协同开启时也能接续处理待补测的 AI 平台。竖屏保留原生刷新和双行节点流量。定时维护默认关闭，下载测速只在手动操作时运行。
+- **按实例排查刷新**　四种尺寸都能用 `p1` 至 `p4` 区分同尺寸组件。打开「诊断 → 刷新诊断 → 按实例追踪刷新」，选择维护批次，查看启动、读取、组装、提交和返回记录。桌面实际显示可通过四位画面码人工核对。
+- **维护后的快照恢复**　修复同尺寸组件并发时回执互相覆盖的问题。统计超时后已先显示分项的组件，在交接窗口内再次启动时，可以读取已经恢复的完整快照。
+- **节点流量默认扣除直连**　排行、合计和占比同步扣除 DIRECT，顶部累计与请求统计保持原口径。在「概览 → 节点流量」可以重新开启「节点流量计入直连」。
+- **竖屏布局**　默认显示分色总条，圆点与色块按节点对应。参数 `classic` 可切回原双行布局。中号支持原生下载轻测和 IP 复查。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -47,7 +47,7 @@
 
 ## 桌面实拍
 
-以下为早期测试版的四尺寸实拍，标题和测速时间以当前版本为准。公开下载版本以 [Releases](https://github.com/zinhan666/LoonRadar/releases/latest) 为准。截图中的时间、节点、测速结果和待补测数量来自各自采样时刻。
+以下为早期测试版的四尺寸实拍，标题、测速时间及节点流量布局以当前版本为准。公开下载版本以 [Releases](https://github.com/zinhan666/LoonRadar/releases/latest) 为准。截图中的时间、节点、测速结果和待补测数量来自各自采样时刻。
 
 | 小号 | 中号 |
 | :---: | :---: |
@@ -90,7 +90,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.53 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.53) · [导入指定版 v5.2.53](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.53%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.53](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.53/LoonRadar-Share.scripting)
+- [v5.3.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.0) · [导入指定版 v5.3.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.0](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.0/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>

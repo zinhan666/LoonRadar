@@ -23,7 +23,11 @@ async function tap(name:string,work:(step:(phase:string)=>void)=>Promise<any>,di
      if(!finishLight549(display,tag,received,msg))msg+=' · 尺寸登记失败'
    }catch{msg+=' · 尺寸登记异常'}
  }
- if(name!=='基础按钮')fastNext(name==='切换统计范围'?'节点流量':name)
+ if(name==='IP 检测'&&display?.family==='systemMedium'){
+   try{if(!queue532(display.family,name,tag,{...display,ipStart560:received}))msg+=' · 尺寸登记失败'}
+   catch{msg+=' · 尺寸登记异常'}
+ }
+ if(name!=='基础按钮')fastNext(name==='切换统计范围'?'节点流量':name,name==='IP 检测'?received:0)
  noteTap(tag,name,'执行结束',msg)
  noteTap(tag,name,'正在请求桌面刷新',msg)
  try{await Widget.reloadAll();noteTap(tag,name,'已请求桌面刷新',msg)}
@@ -57,7 +61,7 @@ async function refresh532(p:{family:string,slot?:string,scope?:number,stamp?:num
 }
 export const MediaIntent=AppIntentManager.register({name:'LoonRadar504ShareMedia',protocol:AppIntentProtocol.AppIntent,perform:async(_:undefined)=>tap('流媒体分区',()=>refreshZone('media'))})
 export const AIIntent=AppIntentManager.register({name:'LoonRadar504ShareAI',protocol:AppIntentProtocol.AppIntent,perform:async(_:undefined)=>tap('AI 分区',()=>refreshZone('ai'))})
-export const IPRefreshIntent=AppIntentManager.register({name:'LoonRadar504ShareIPRefreshIntent',protocol:AppIntentProtocol.AppIntent,perform:async(_:undefined)=>tap('IP 检测',()=>refreshIP(()=>{},true))})
+export const IPRefreshIntent=AppIntentManager.register({name:'LoonRadar504ShareIPRefreshIntent',protocol:AppIntentProtocol.AppIntent,perform:async(p:LightTap549|undefined)=>tap('IP 检测',()=>refreshIP(()=>{},true),p)})
 export const RefreshIntent=AppIntentManager.register({name:'LoonRadar504ShareLatencyIntent',protocol:AppIntentProtocol.AppIntent,perform:async(_:undefined)=>tap('节点延迟',()=>measureSelected())})
 export const DownloadIntent=AppIntentManager.register({name:'LoonRadar504ShareDownloadIntent',protocol:AppIntentProtocol.AppIntent,perform:async(p:LightTap549|undefined)=>tap('下载轻测',step=>measureDownload(4,step),p)})
 export const BaseIntent=AppIntentManager.register({name:'LoonRadar504ShareBase451',protocol:AppIntentProtocol.AppIntent,perform:async(_:undefined)=>tap('基础按钮',()=>manualBase())})
