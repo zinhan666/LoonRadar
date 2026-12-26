@@ -1,9 +1,13 @@
 // Loon 面板 app_intents.tsx — 小组件按钮动作
 import { AppIntentManager, AppIntentProtocol, Widget } from 'scripting'
 import { measureSelected, measureDownload } from './client'
-import { flowScope,chooseScope,refreshBoard,refreshZone, refreshIP, manualBase, fastNext } from './checks'
+import { finishLight549, noteTap, queue532, recordProbe } from './lifecycle'
+import { refreshIP, refreshZone } from './platforms'
+import { capture532, fastNext, manualBase, refreshBoard } from './snapshots'
+import { begin527, end527 } from './storage'
+import { chooseScope, flowScope, savedBoard } from './traffic'
 
-import {finishLight549,capture532,queue532,begin527,end527,recordProbe,noteTap,savedBoard} from './checks'
+
 type LightTap549={family:string,slot?:string,stamp?:number,frame?:number}
 async function tap(name:string,work:(step:(phase:string)=>void)=>Promise<any>,display?:LightTap549){
  const received=Date.now()

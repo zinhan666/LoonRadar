@@ -1,15 +1,17 @@
-import {lightDelivery546,mediumIP558,lightHint549} from './checks'
-import {receipt532,code530,classic561,distribution529} from './checks'
-import {slot527,portraitMode527,wants527} from './checks'
+import { frame, latest502 } from './checks'
+import { lightHint549, markWidget, probeText, receipt532, startWidget, wants527 } from './lifecycle'
+import { mediumIP558, resultTimes } from './platforms'
+import { nextRefresh, peerResult, requestPeers } from './schedule'
+import { boot481, healthLevel, local481 } from './snapshots'
+import { stats525 } from './statistics'
+import { code530, hidden521, lightDelivery546, portraitMode527, slot527, within } from './storage'
+import { boardStamp, classic561, distribution529, flowBytes, flowLayout, flowScope, ranges, savedBoard, widgetBoard526 } from './traffic'
 import {Range532Intent,Board532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent,DirectIntent} from './app_intents'
-import {probeText} from './checks'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
 import { resetControls531,controlMode,tapControl, theme500, Radar, PanelHeader, statistics558, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { stats525,hidden521,resultTimes,requestPeers,peerResult,boardStamp,flowLayout,ranges, flowScope, flowBytes, widgetBoard526, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, startWidget, markWidget, frame, within } from './checks'
 import { Link, VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
-
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
 const RED={light:'#B42A3D',dark:'#FF898E'}
 function fmtBytes(n?: number): string {
@@ -173,7 +175,7 @@ async function main() {
     markWidget(run,'已提交',{preparedOnly:true,date,card:'精简模式',mcp:'本地'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.3.2 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.3.3 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -218,7 +220,7 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     firstDeadline=Infinity
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.3.2</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.3.3</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
       <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon Radar 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
@@ -234,7 +236,7 @@ async function main() {
   }
 
   // A warm ranking must not hold the snapshot until the network budget runs out.
-  const haveBoard=big&&hasKey()&&savedBoard(scope)
+  const haveBoard=trafficJob&&big&&hasKey()&&savedBoard(scope)
   const boardTap=run.tapAt&&['节点流量','切换统计范围'].includes(run.source)
   const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
   const boardEnd=Math.min(run.begin+4000,Date.now()+(boardTap?2700:warm?160:950))
@@ -374,7 +376,7 @@ void main().catch(async()=>{
   try{
     const date=Date.now()+300000
     markWidget(run,'已提交',{preparedOnly:true,date,fallback:true})
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.2</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.3</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     try{receipt532(run)}catch{}
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

@@ -1,18 +1,19 @@
-import {reshow531,instanceReportV53,optionsV53,batchesV53,seenOptionsV53,confirmV53,reloadV53,noteForeground562,beforeOpen546,prepareDelivery546,deliveryStatus546,lightDelivery546,toggleLight546} from './checks'
-import {includeDirectV53,setDirectV53,classic561,setClassic561,distribution529,setDistribution529} from './checks'
-import {code530,toggle530,controls531,choose531} from './checks'
-import {begin527,end527,watch527,enabled527,modes527,portraitMode527,setPortrait527,request527} from './checks'
-import {openTap,setOpenTap,refreshZone,noteTap} from './checks'
-import {probeText,tapInfo,delivery532} from './checks'
-import {helpers526,toggleHelpers526,cooperation526} from './checks'
-import {full525,choose525,label525,audit525} from './checks'
-import {period523,choosePeriod523,maintenanceState523,sourceCounts523,maintain518,maintenanceResult} from './checks'
+import { prepareDelivery546 } from './delivery'
+import { audit525, autoCoverage, automaticCount, batchesV53, beforeOpen546, binding470, compareIntervals, confirmV53, cooperation526, delivery532, deliveryStatus546, diagnostics, instanceReportV53, intervalSummary, maintenanceState523, optionsV53, recover518, reshow531, seenOptionsV53, sourceCounts523, tapInfo } from './diagnostics'
+import { deep, diagnose, environment520, sampleDetails, serviceDetails, speedIP, summary520, type DeepMode } from './inspection'
+import { reloadV53 } from './journal'
+import { noteForeground562, noteTap, probeText, request527 } from './lifecycle'
+import { choosePeriod523, maintain518, maintenanceResult, toggleLatencyAuto, toggleMaintenance } from './maintenance'
+import { refreshIP, refreshZone } from './platforms'
+import { fastNext, force470, manualBase, refreshBoard } from './snapshots'
+import { label525 } from './statistics'
+import { begin527, choose525, choose531, code530, controls531, enabled527, end527, full525, helpers526, latencyAuto, lightDelivery546, maintenanceOn, modes527, openTap, period523, portraitMode527, setOpenTap, setPortrait527, toggle530, toggleHelpers526, toggleLight546, watch527 } from './storage'
+import { boardStamp, chooseScope, classic561, distribution529, flowBytes, flowScope, includeDirectV53, previousBase, ranges, savedBoard, setClassic561, setDirectV53, setDistribution529, trafficPercent } from './traffic'
 import * as Runtime520 from 'scripting'
-import { environment520, summary520 } from './checks'
 import { measureSelected,display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
 import { hasKey, read, saveToken, policies, currentGroup, chooseGroup } from './client'
-import { automaticCount, previousBase, savedBoard, boardStamp, trafficPercent, flowBytes, latencyAuto,toggleLatencyAuto,maintenanceOn,toggleMaintenance,autoCoverage,compareIntervals,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
+
 
 
 let activeSpeed=false,activeDeep=false
@@ -530,7 +531,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.2 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.3 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&picked?card('桌面操作',<VStack spacing={8} alignment="leading">
       {hint(key==='base'||key==='board'||key==='range'?'核对本机 Loon 数据并请求桌面刷新。':'会联网检测，可能使用蜂窝和代理流量。')}
       {action(picked[1],runPicked,true)}
@@ -672,7 +673,7 @@ async function main() {
     }catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.2',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.3',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

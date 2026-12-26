@@ -1,12 +1,11 @@
 import {Base532Intent,MediaIntent,AIIntent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
-import {lightHint549,openTap,controls531} from './checks'
-
+import { lightHint549 } from './lifecycle'
+import { sites } from './platforms'
+import { controls531, maintenanceOn, openTap, period523, tunnelBadge } from './storage'
 import * as Runtime from 'scripting'
 import { PathShape,HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Capsule,RoundedRectangle,Path,Script } from 'scripting'
 import { currentGroup, groupLabel, display500, relative491, measurement, speedReading } from './client'
 import { success } from './probes'
-import { sites,tunnelBadge,period523,maintenanceOn } from './checks'
-
 export const theme500={
  blue:{light:'#166CC0',dark:'#78B8FF'},purple:{light:'#6854B9',dark:'#B8A5FF'},green:{light:'#087F5B',dark:'#60DFAB'},
  amber:{light:'#96520A',dark:'#FFC579'},ink:{light:'#19283C',dark:'#F2F5FA'},muted:{light:'#5F7086',dark:'#B0BFD4'},
@@ -31,7 +30,6 @@ function sectionStatus(results:string[],old:boolean[],start:number,wide=false){
   const notes=[failed?failed+'异常':'',missing?missing+'待补':'',review?review+'待核':''].filter(Boolean)
   return [done+'/6',...notes.slice(0,wide?3:1)].join(' · ')
 }
-
 function cityLabel(city:string) {
   if(!/^[A-Z]{2}( |$)/.test(city))return city
   const code=city.slice(0,2)
@@ -219,7 +217,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={s.narrow?2:3}>
     {s.wave?<Image systemName="waveform.path.ecg" font={markSize-1} frame={{width:markSize,height:16}} foregroundStyle={blue}/>:null}
     <Text font={nameFont} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:s.title}} minScaleFactor={p.mark?0.6:0.78}>{p.instanceCode||(p.mark?'Loon Radar '+p.mark.slice(0,2):'Loon Radar')}</Text>
-    {version?<Text font={s.tiny?6.4:s.narrow?7:s.wide?9:s.roomy?7.9:7.4} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.2'}</Text>:null}
+    {version?<Text font={s.tiny?6.4:s.narrow?7:s.wide?9:s.roomy?7.9:7.4} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.3'}</Text>:null}
   </HStack>
   const refresh=()=><Fresh491 action={mode531} layout={s} options={options} state={state} health={health} stamp={p.stamp}/>
   const snapshot=tapControl('base',()=><Button intent={Base532Intent({family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0})} buttonStyle="plain">{refresh()}</Button>,refresh)

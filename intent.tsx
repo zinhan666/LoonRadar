@@ -1,6 +1,9 @@
 import {Script,Widget} from 'scripting'
 import {hasKey} from './client'
-import {triggerV53,reloadV53,maintenanceOn,maintenanceResult,maintain518,prepareDelivery546} from './checks'
+import { prepareDelivery546 } from './delivery'
+import { reloadV53, triggerV53 } from './journal'
+import { maintain518, maintenanceResult } from './maintenance'
+import { maintenanceOn } from './storage'
 async function main(){
  try{
   if(!hasKey()){try{triggerV53('未配置授权')}catch{};return}

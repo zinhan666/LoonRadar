@@ -20,11 +20,11 @@
 
 </details>
 
-## v5.3.2 更新
+## v5.3.3 更新
 
-- **大号和竖屏超大号**　读取到较新的完整快照后，减少短时间内重复重载。若桌面仍是旧画面，可在「诊断 → 刷新诊断 → 按实例追踪刷新」选择对应实例，点「桌面仍旧，重提当前快照」。
-- **刷新诊断**　合并竖屏重复日志。最近 3 个有效画面码可以人工核对，距上次正式卡片提交登记满 30 分钟时显示间隔。提交返回不能证明桌面已换图。
-- **保留四种尺寸与原生操作**　节点流量默认扣除 DIRECT，顶部累计不变。竖屏默认分色总条，参数 `classic` 可切换为双行。原脚本名、维护快捷指令和固定更新入口保持不变。
+- **大号和竖屏超大号**　修复启动中断、同尺寸实例交替更新时可能重复查询的问题。按实例保留补测计划，避免另一个组件刷新后推迟原定的复查时间。
+- **后台开销**　拆分 checks.ts，减少平台缓存的重复读取，压缩启动记录。保留提交前的数据复核和按实例追踪。提交返回后仍需在桌面核对画面码。
+- **兼容性**　保留四种尺寸、原生按钮、脚本名称和维护快捷指令。节点流量默认扣除 DIRECT，顶部累计不变。竖屏默认使用分色总条，参数 `classic` 可切换为双行。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -78,7 +78,7 @@
 
 | 作者与作品 | Loon Radar 参考的内容 | 对应文件 |
 | --- | --- | --- |
-| lylywayr、ErrBin · Egern 网络诊断雷达 | 平台公开检测页面、IP 风险评分权重 | [检测](checks.ts) · [评分](exit.ts) |
+| lylywayr、ErrBin · Egern 网络诊断雷达 | 平台公开检测页面、IP 风险评分权重 | [检测](platforms.ts) · [评分](exit.ts) |
 | BiaoerD · NetSpeed 10s | 10 秒手动下载测速、分秒统计与结果展示思路 | [设置](index.tsx) · [测速](client.ts) |
 | MaYIHEI · Paperclip | 按需追加诊断样本和多源核对思路 | [样本](probes.ts) · [设置](index.tsx) |
 | number5meme · [Loon Probe](https://github.com/number5meme/Loon/tree/main/Plugin/LoonProbe) | 早期多线路监控、图例及对比布局的设计参考，当前桌面以节点流量展示为主 | [组件](widget.tsx) |
@@ -89,7 +89,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.3.2 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.2) · [导入指定版 v5.3.2](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.2%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.2](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.2/LoonRadar-Share.scripting)
+- [v5.3.3 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.3) · [导入指定版 v5.3.3](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.3%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.3](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.3/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -109,7 +109,12 @@
 | 文件 | 重点 |
 | --- | --- |
 | widget.tsx | 各尺寸入口、共享快照读取、提交与重载 |
-| checks.ts | 调度、过期恢复、分区补测、流量归属及分版本统计 |
+| checks.ts、snapshots.ts | 共享快照、组件取数和提交前复核 |
+| lifecycle.ts、schedule.ts、journal.ts | 启动、调度和按实例记录提交与返回 |
+| maintenance.ts、delivery.ts | 维护和快照交接 |
+| statistics.ts、traffic.ts | 请求统计、直连过滤、节点排行及布局 |
+| platforms.ts、inspection.ts | 分区补测和手动深度检测 |
+| storage.ts、diagnostics.ts | 存储、诊断和版本对比 |
 | radar.tsx | 大号和竖屏超大号布局、平台状态显示 |
 | client.ts | 本机 Loon MCP 调用、策略选择与手动测速 |
 | probes.ts、exit.ts | 平台检测证据、出口及 IP 数据来源 |
