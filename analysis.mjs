@@ -525,13 +525,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['5.3.3','5.4.0']){
- const t=v==='5.3.3'?10:5
+for(const v of ['5.3.4','5.4.1']){
+ const t=v==='5.3.4'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
-put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.4.0',fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v5\.4\.0  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v5\.3\.3  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.4.1',fast:i===4,at:now-t*minute})))
+assert.match(api.compareIntervals(),/v5\.4\.1  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v5\.3\.4  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -557,8 +557,8 @@ console.log('PASS comparison, IP overdue, peer race, rejected reload, AI short w
 assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
-assert.doesNotMatch(api.compareIntervals(),/v5\.3\.3 /)
-assert.doesNotMatch(api.compareIntervals(true),/v5\.4\.0 /)
+assert.doesNotMatch(api.compareIntervals(),/v5\.3\.4 /)
+assert.doesNotMatch(api.compareIntervals(true),/v5\.4\.1 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -595,7 +595,7 @@ for(const size of ['小','中','大','竖屏']){
   put('diag452'+size,{mcp:'正常',basic:now-age*minute})
   assert.equal(api.schedule(w).date-now,Math.max(10,15-age)*minute)
  }
- put('regularLog474.points.5.3.3.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
+ put('regularLog474.points.5.3.4.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,5)
 put('autoSites5300.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
@@ -1151,7 +1151,7 @@ for(const [scope,stale] of [[0,true],[1,false],[2,false],[undefined,false]]){
 }
 console.log('PASS stale ranking limited to same instance and visible scope')
 vault.clear()
-put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.3.3',normal:true,begin:now-m*minute,end:now-m*minute})))
+put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.3.4',normal:true,begin:now-m*minute,end:now-m*minute})))
 assert.equal(api.journalV53('竖屏.p1').length,0)
 console.log('PASS portrait summary isolates releases')
 vault.clear()
@@ -1382,6 +1382,14 @@ console.log('PASS partial board cannot claim confirmed')
  assert(api.setDirectV53(false))
  put('nodeBoard510v5.0',{...data,partial:true})
  assert(api.savedBoard(0).unverifiedDirect)
+ const subtotal=api.savedBoard(0)
+ const bar=x=>api.flowLayout(x,331,267,true,true).distribution
+ assert(subtotal.partial)
+ assert.equal(bar(subtotal).length,1)
+ assert.equal(bar(subtotal)[0],1)
+ assert.equal(bar({...subtotal,up:subtotal.up+1,down:subtotal.down-1}).length,0)
+ assert.equal(api.flowLayout(subtotal,331,267,true,false).distribution.length,0)
+ console.log('PASS verified subtotal with pending tunnel totals')
  console.log('PASS direct exclusion, display switch and uncertain totals')
 }
 {

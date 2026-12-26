@@ -1,11 +1,11 @@
-import { frame, latest502 } from './checks'
+import { expired541, frame, latest502 } from './checks'
 import { lightHint549, markWidget, probeText, receipt532, startWidget, wants527 } from './lifecycle'
 import { mediumIP558, resultTimes } from './platforms'
 import { nextRefresh, peerResult, requestPeers } from './schedule'
 import { boot481, healthLevel, local481 } from './snapshots'
 import { stats525 } from './statistics'
 import { code530, hidden521, lightDelivery546, portraitMode527, slot527, within } from './storage'
-import { boardStamp, classic561, distribution529, flowBytes, flowLayout, flowScope, ranges, savedBoard, widgetBoard526 } from './traffic'
+import { boardStamp, classic561, distribution529, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, savedBoard, widgetBoard526 } from './traffic'
 import {Range532Intent,Board532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent,DirectIntent} from './app_intents'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
 import { resetControls531,controlMode,tapControl, theme500, Radar, PanelHeader, statistics558, purityTint558 } from './radar'
@@ -60,15 +60,15 @@ const run=supported&&!testing?startWidget(compact484?'safe':family471,slot):null
 const recovery=portrait&&!testing&&!compact484&&wants527(slot)
 if(recovery)(run as any).repair527=true
 // A missing request counter must not freeze a separately verified tunnel.
+const modeName=({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)
 function header551(base:any,stamp:number,mode:string){
  const st=base?.st,at=Number(base?.complete?base.started||stamp:base?.times?.st||0)
- const confirmed=!!st?.flowMode&&at>0&&at<=Date.now()&&Date.now()-at<900000&&
-   (base.complete||!!base.stats&&at===base.started&&!!st.startedAt&&st.startedAt<=at)
- const label=({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[st?.flowMode]
+ const age=Date.now()-at,valid=!!st?.flowMode&&at>0&&age>=0&&age<900000
+ const statusOnly=valid&&!!st.startedAt&&st.startedAt<=at&&at===base.started
+ const confirmed=valid&&(base.complete||!!base.stats&&statusOnly)
+ const label=modeName[st?.flowMode]
  // An independently confirmed status can still supply a timer when all
  // request counters are unavailable. Keep the partial-data label in that case.
- const statusOnly=!!st?.flowMode&&!!st.startedAt&&st.startedAt<=at&&at===base?.started&&
-   at>0&&at<=Date.now()&&Date.now()-at<900000
  return {mode:confirmed&&label?label:mode,tunnelStamp:at||stamp,tunnelHealth:confirmed||statusOnly?0:2}
 }
 function dimension528(value:any,fallback:number){
@@ -116,6 +116,8 @@ const tagged=portrait&&!compact484&&!testing&&(slot!=='默认'||code530()||verif
 const code528=tagged||!portrait&&(slot!=='默认'||verify531)&&!testing&&!compact484?String(Math.floor(Math.random()*10000)).padStart(4,'0'):''
 let assembly528=0,mode555=''
 let chartInfo:{rows:number,segments:number,ms:number,scope?:number,error?:boolean}|undefined
+let filter541:number|undefined
+const changedFilter541=()=>filter541!=null&&filter541!==flowScope()+3*Number(!!includeDirectV53())
 let pending534=false,boardAt=0,submittedBasic533=0,part558=0
 let coverage:number[]=[]
 let firstDeadline=Infinity,lightRetry551=false
@@ -132,6 +134,8 @@ async function present(view:any,card=false,base?:any,current?:()=>boolean){
   try{if(card&&run.cold&&hasKey())boot481(run)}catch{}
   if(current&&!current())return false
   try{markWidget(run,'已提交',{preparedOnly:true,card,date,timing555,chart:chartInfo,readyAt:ready555,displayCode:code528,tapBasic:submittedBasic533,part558,boardAt,boardPending:pending534,coverage,coverageAt:Math.max(0,...coverage),trigger,speed:sync491,latencyAt:latencyAt492,ipSample560})}catch{}
+  // Persistent bookkeeping can span a reset or a filter change in a sibling.
+  if(heavy&&card&&(expired541(base)||changedFilter541()))throw Error('数据范围已变化')
   try{markWidget(run,'桥接调用',{at:Date.now()})}catch{}
   // Native return is not evidence that the Home Screen has adopted this view.
   await Widget.present(view,{policy:'after',date:new Date(date)})
@@ -149,7 +153,7 @@ async function present(view:any,card=false,base?:any,current?:()=>boolean){
 async function collect540(large:boolean,fastFirst:boolean,indices:number[]){
   let trafficAt=0
   let trafficJob:ReturnType<typeof widgetBoard526>|undefined
-  let scope=flowScope()
+  let scope=portrait&&!localTest?flowScope():0
   const loadTraffic=(s:any)=>widgetBoard526(s,Math.min(run.begin+3900,Date.now()+(run.tapAt?2400:1650)),scope,run.size).catch(()=>undefined)
   const base=await frame(run,large,portrait&&!localTest?(s,reserve)=>{trafficAt=s.at510;trafficJob=reserve?widgetBoard526(s,Math.min(run.begin+2800,Date.now()+850),scope,run.size).catch(()=>undefined):loadTraffic(s)}:undefined)
   markWidget(run,'实例读毕',{basic:base.when,sample:base.started,stat:base.stats?.at510,kind:base.stats?.kind525,
@@ -165,7 +169,7 @@ async function collect540(large:boolean,fastFirst:boolean,indices:number[]){
   const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
   const boardEnd=trafficJob?Math.min(run.begin+4000,Date.now()+(boardTap?2700:warm?160:950)):0
   let board=trafficJob&&boardEnd>Date.now()?await within(trafficJob,boardEnd):undefined
-  let finalBase=localTest?base:latest502(run,base)
+  let finalBase=localTest||large&&base.complete&&base.quick&&base.reused&&!trafficJob?base:latest502(run,base)
   if(!localTest&&portrait&&hasKey()){
     const switched=scope!==flowScope()
     if(switched){scope=flowScope();board=undefined}
@@ -212,7 +216,7 @@ async function main() {
     markWidget(run,'已提交',{preparedOnly:true,date,card:'精简模式',mcp:'本地'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.4.0 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.4.1 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -237,7 +241,6 @@ async function main() {
 async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,error:string,indices:number[],fastFirst:boolean,tight:boolean){
   const large=heavy,small=family471==='systemSmall'
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
-  const big=portrait
   let uptime:number|undefined,startedAt:number|undefined
   const initialDeadline=fastFirst?run.begin+300000:Infinity
   let mode=error,ok=false
@@ -253,7 +256,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
 
     if(!first&&b.changed502&&!large)routes=indices.map(i=>b.paths?.[i]||'')
     mode=old?(first&&b.when?'缓存':b.times?.stats&&b.times.stats<b.started?'统计缓存':first||stamp?'部分数据':'待刷新'):
-      ({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
+      modeName[flow]??'已连接'
   }
   let board:any=input?.board,scope=input?.scope||0
   if(input){routes=input.routes;applyBase(input.base,input.initial)}
@@ -261,7 +264,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
   if (mode === '先运行设置' || mode === '检查授权') {
     firstDeadline=Infinity
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.4.0</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.4.1</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
       <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon Radar 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
@@ -294,7 +297,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       markWidget(run,'实例组装',{basic:submittedBasic533,sample:original?.started,stat:stats?.at510,kind:stats?.kind525,layout:mode555,rebuilt:!!pass})
       const time=(at:number)=>at?new Date(at).toLocaleTimeString('zh-CN',{hour12:false}):'暂无'
       const view=<VStack spacing={7} padding={10}>
-        <Text font={16} fontWeight="bold">Loon Radar v5.4.0</Text>
+        <Text font={16} fontWeight="bold">Loon Radar v5.4.1</Text>
         <Text font={15}>{run.size+' · '+slot+' · F · '+code528}</Text>
         <Text font={14}>{'启动 '+time(run.begin)}</Text>
         <Text font={14}>{(ok?'快照 ':'分项 ')+time(stamp)}</Text>
@@ -305,13 +308,15 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
     }
     const exit=groupLabel(rows)
     const needsGroup=exit==='请选组'
-    let down = pick(stats,'downloadBytes'), up = pick(stats,'uploadBytes')
     const session=stats?null:original?.st
     const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
     const aggregate=!splitBytes&&session?.totalBytes!=null
     const connected=session?.connections!=null
-    const bytesDown=()=>fmtBytes(down??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined))
-    const bytesUp=()=>fmtBytes(up??(splitBytes?session.uploadBytes:undefined))
+    const totals=()=>({
+      aggregate,connected,active,memRatio,memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections,
+      download:fmtBytes(pick(stats,'downloadBytes')??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined)),
+      upload:fmtBytes(pick(stats,'uploadBytes')??(splitBytes?session.uploadBytes:undefined))
+    })
     const active = pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
     const result=measurement(rows),downTest=speedReading(rows)
     latencyAt492=result.at
@@ -333,38 +338,41 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       assembly528=Date.now()
     }
     if(large){
-      if(big&&hasKey()&&stats){
-        scope=flowScope()
+      if(portrait&&hasKey()&&stats){
+        scope=flowScope();filter541=scope+3*Number(!!includeDirectV53())
         const fits=(b:any)=>b&&b.kind525===stats.kind525&&b.id===stats.neId&&b.scope===scope&&b.at<=stats.at510
         if(!fits(board))board=undefined
         const cached=savedBoard(scope)
         if(fits(cached)&&Date.now()-cached!.at<7200000&&(scope!==0||cached.at>=stats.at510||(cached.rawDown??cached.down)<=stats.downloadBytes&&(cached.rawUp??cached.up)<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
-        if(board&&scope!==flowScope())board=undefined
         if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.rawDown??board.down,uploadBytes:board.rawUp??board.up}}
       }
       if(!stats)board=undefined
-      down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
       if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
       const slow=Date.now()-run.begin>3500
       const syncLight=!!run.handoff546&&run.source!=='下载轻测'&&lightDelivery546()
-      const light=trial==='C'||syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
-      const stable=big&&(preset===1||light&&trial!=='C')
-      if(big&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
+      const light=trial==='C'||syncLight||portrait&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
+      const stable=portrait&&(preset===1||light&&trial!=='C')
+      if(portrait&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
       mode555=trial==='D'?'只读':trial==='E'?'本地':stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
       const single=portrait&&preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
       assemblingV53(mode555+(portrait?(single?' · 分色':' · 双行'):''))
       if(light&&preset!==1)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
       boardAt=board?.at||0
       pending534=!!(board?.partial||board?.retryMissing)
-      const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest,
-        aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections}
+      const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),report,result,downTest,...totals()}
       const view=portrait?portraitView534(props,board,stats?.at510||stamp,single):<Radar {...props}/>
       // One local catch-up only. Never start another request or present twice.
       if(await present(view,true,original,()=>{
-        if(pass||!original)return true
-        const pending=portrait&&stats?.at510&&(!board||board.at<stats.at510||board.partial||board.retryMissing)
-        const arrived=pending?savedBoard(scope):null
         if(!alignedBase()){board=undefined;return false}
+        if(!portrait||!original||!stats)return true
+        if(changedFilter541()){
+          if(pass)throw Error('数据范围已变化')
+          board=undefined
+          return false
+        }
+        if(pass)return true
+        const pending=stats.at510&&(!board||board.at<stats.at510||board.partial||board.retryMissing)
+        const arrived=pending?savedBoard(scope):null
         if(arrived&&arrived.scope===scope&&arrived.id===stats.neId&&arrived.kind525===stats.kind525&&
            arrived.at===stats.at510&&arrived.at<=Date.now()&&Date.now()-arrived.at<7200000&&
            !arrived.drift&&!arrived.partial&&!arrived.retryMissing){board=arrived;return false}
@@ -376,7 +384,8 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
     assemblingV53(mode555)
     const header = <PanelHeader {...headerState} slot={slot} instanceCode={code528?slot+' '+code528:undefined} frame532={run.begin} manual={!!run.tapAt} startedAt={startedAt} uptime={uptime} small={small} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
     const groupCell=needsGroup?<Link url={setupURL} frame={compactColumn}><Cell icon="gearshape" label="测速组" value={rows?'选择 ›':'待连接'} color={BLUE}/></Link>:<Cell icon="globe" label="测速组" value={exit} color={GREEN} />
-    const delayCell=needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" color={T2}/>:tapControl('latency',()=>(<Button buttonStyle="plain" frame={compactColumn} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="测延迟 ›" value={delay} color={delayTint} /></Button>),()=>(<Cell icon="bolt.fill" label="测延迟 ›" value={delay} color={delayTint} />))
+    const latency=()=><Cell icon="bolt.fill" label="测延迟 ›" value={delay} color={delayTint}/>
+    const delayCell=needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" color={T2}/>:tapControl('latency',()=><Button buttonStyle="plain" frame={compactColumn} intent={RefreshIntent(undefined)}>{latency()}</Button>,latency)
     const mediumRows=()=>{
       const display={family:family471,slot,stamp,frame:run.begin}
       const hint=lightHint549(family471,slot,downTest)||''
@@ -390,8 +399,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       const speedCell=()=><Cell icon="arrow.down.circle.fill" label={speed.label||'下载轻测 ›'} value={speed.value}
         color={BLUE} valueColor={speed.color}/>
       const ipCell=()=><Cell icon="shield.lefthalf.filled" label="IP 纯净度 ›" value={purity.value} color={theme500.purple} valueColor={purity.color}/>
-      const statsRow=statistics558({aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),
-        count:pick(stats,'count')??session?.connections,active,memRatio},compact558.strip)
+      const statsRow=statistics558(totals(),compact558.strip)
       const network=<HStack spacing={compact558.narrow?4:6}>
         {groupCell}
         {delayCell}
@@ -423,13 +431,14 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
     return
   }
 }
-void main().catch(async()=>{
+void main().catch(async(error)=>{
   if(!supported||testing)return
-  markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
+  const changed=error?.message==='数据范围已变化'
+  markWidget(run,'执行异常',changed?{note:'数据范围已变化，等待刷新',basic:0,mcp:'部分成功'}:{note:'渲染异常，已尝试简化界面'})
   try{
-    const date=Date.now()+300000
+    const date=Date.now()+(changed?60000:300000)
     markWidget(run,'已提交',{preparedOnly:true,date,fallback:true})
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.4.0</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.4.1</Text><Text font={12} foregroundStyle="#CE5246">{changed?'数据范围已变化 · 等待刷新':'界面提交异常 · 简化视图'}</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     try{receipt532(run)}catch{}
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
@@ -457,7 +466,7 @@ function NodePanel({board,stamp,stable,available,layout}:{stable:boolean,board:a
  const {card,blue,purple,muted,ink}=theme500
  const {shown,scale,pct,compact,distribution,spacious}=layout
  const gap=compact?2:3,thick=compact?4:5
- const state=board?boardStamp(board,stamp):''
+ const state=board?boardStamp(board,stamp,layout.single&&distribution.length>0):''
  const simple=layout.single&&shown.length>0
  const time=board?new Date(board.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:run.tapAt?'2-digit':undefined}):''
  const details=Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'traffic',scope:String(board?.scope??flowScope())})

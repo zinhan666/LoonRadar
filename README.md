@@ -20,12 +20,11 @@
 
 </details>
 
-## v5.4.0 更新
+## v5.4.1 R2 更新
 
-- **后台刷新**　分开数据采集和界面组装。大号与竖屏优先复用符合条件的新快照，提交前最多在本地重新组装一次，减少重复查询。
-- **多尺寸协同**　默认 B 模式保留完整界面，组件提交后不再追加全局重载。原有维护、手动刷新和跨尺寸补测继续可用。
-- **渲染对照**　在「诊断 → 刷新诊断 → 渲染对照」切换 A 至 F，分别排查协同重载、图标和仪表、交互控件、数据采集与完整视图。测试后请选回 B。
-- **桌面核对**　按实例记录对照模式和画面码。若桌面停留在旧画面，请先截图，再查看「按实例追踪刷新」。提交返回无法证明桌面已换图。
+- **竖屏流量条**　默认排除 DIRECT 时，如果节点下载和上传分别与已核对小计一致，即使总量还在复核，也会按小计显示分色条，并标注「小计·总量待核」。上下行对不上时只保留数字。
+- **后台刷新**　减少大号和竖屏重复读取快照、写入日志及时间不足时的重试。提交前再次核对权限、统计范围和直连开关，避免继续提交已失效的数据。
+- **实例诊断**　增加组装完成到提交前的耗时记录。若点击来自同一实例的较早画面，诊断会提示核对画面码。提交返回后仍需核对桌面是否换图。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -90,7 +89,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.4.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.0) · [导入指定版 v5.4.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.4.0](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.0/LoonRadar-Share.scripting)
+- [v5.4.1 R2 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.1) · [导入指定版 v5.4.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.1%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.4.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.1/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>

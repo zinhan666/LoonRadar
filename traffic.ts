@@ -217,7 +217,7 @@ async function collectBoardV53(base:any,end:number,scope:number,profile:{mode:st
      final=confirm||final
    }
  }
- else if(!short561&&(!final||drift)&&end-Date.now()>=150&&scope===flowScope())final=(await fetchTotal(end-35))||final
+ else if(!short561&&(!final||drift)&&end-Date.now()>=(final?150:450)&&scope===flowScope())final=(await fetchTotal(end-35))||final
  if(invalid()||final&&!same(final))return
  if(Date.now()>end)return
  const totals=final||s
@@ -266,10 +266,10 @@ export function trafficPercent(v:number,total:number){
  return pct<0.1?'<0.1%':pct>=99.95?'>99.9%':pct.toFixed(1)+'%'
 }
 
-export function boardStamp(b:Board,stamp:number){
+export function boardStamp(b:Board,stamp:number,subtotal=false){
  const age=Date.now()-b.at
  const state=!Number.isFinite(age)||age<0||!b.at?'时间待核':age>=3600000?'历史':age>=1200000?'待刷新':age>=600000?Math.floor(age/60000)+' 分钟前':!stamp||Math.abs(b.at-stamp)>60000?'独立采样':''
- const diff=b.unverifiedDirect?'仅已核对':b.rows.some(r=>r.kind==='review')?'变化中·待复核':b.drift?'变化中':b.partial?'待复核':b.miss?'部分':residualLabel(b)
+ const diff=b.unverifiedDirect?(subtotal?'小计·总量待核':'仅已核对'):b.rows.some(r=>r.kind==='review')?'变化中·待复核':b.drift?'变化中':b.partial?'待复核':b.miss?'部分':residualLabel(b)
  return [state,diff==='微量未归属'?'':diff].filter(Boolean).join('·')
 }
 
@@ -332,7 +332,13 @@ export function flowLayout(board:Board|undefined,width:number,room:number,allowB
  const covered=!!board&&!board.partial&&!board.drift&&!board.retryMissing&&!board.unverifiedDirect&&
    (!board.miss||board.retryMissing===0&&board.reasons?.includes('超出12节点上限')&&
     nodes.length+(board.rawDown!=null?board.directCount||0:0)===12)
- if(total>0&&whole&&covered&&amounts.every(x=>x/total>=.001&&x/total<.9995)){
+ // A filtered subtotal can balance even when the tunnel total is provisional.
+ // Its bar uses only verified, non-DIRECT rows. Do not promote the raw board.
+ const subtotal=single&&board?.unverifiedDirect&&board.partial&&Number.isSafeInteger(total)&&
+   Number.isSafeInteger(board.rawDown)&&(board.rawDown??-1)>=board.down&&Number.isSafeInteger(board.rawUp)&&(board.rawUp??-1)>=board.up&&
+   !other.length&&nodes.every(r=>r.name.trim()&&!isDirectV53(r.name))&&new Set(nodes.map(r=>r.name)).size===nodes.length
+ const balanced=whole&&(covered||subtotal)
+ if(total>0&&balanced&&amounts.every(x=>x/total>=.001&&x/total<.9995)){
    const raw=amounts.map(x=>1000*x/total),parts=raw.map(Math.floor)
    const order=raw.map((x,i)=>({i,frac:x-parts[i]})).sort((a,b)=>b.frac-a.frac||a.i-b.i)
    for(let i=0,left=1000-parts.reduce((a,b)=>a+b,0);i<left;i++)parts[order[i].i]++
@@ -344,8 +350,8 @@ export function flowLayout(board:Board|undefined,width:number,room:number,allowB
    (!single&&board.down==null&&board.up==null||
      shown.reduce((a,x)=>a+x.down,0)===board.down&&shown.reduce((a,x)=>a+x.up,0)===board.up)
  const pendingResidual=rows.reduce((n,x)=>n+(x.kind==='residual'?sum(x):0),0)>=total*.05
- const distribution=allowBar&&total>0&&whole&&matched&&!pendingResidual&&amounts.filter(x=>x>0).length>=(single?1:2)&&
-   covered&&!shown.some(x=>x.kind==='review')&&
+ const distribution=allowBar&&total>0&&balanced&&matched&&!pendingResidual&&amounts.filter(x=>x>0).length>=(single?1:2)&&
+   !shown.some(x=>x.kind==='review')&&
    (single||budget-used>=10&&width>=240)?amounts.map(x=>x/total):[]
  return {shown,scale,pct,compact,distribution,single,columns,spacious:budget-used>=(distribution.length?10:0)+shown.length*2}
 }

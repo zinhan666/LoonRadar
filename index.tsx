@@ -374,7 +374,7 @@ function Setup() {
         {action('刷新排行',()=>ranking(range))}
         {line(opened==='查看节点明细'?'收起节点明细':'查看节点明细',opened==='查看节点明细'?'⌃':'原名与占比 ﹀',()=>open(opened==='查看节点明细'?'':'查看节点明细'))}
         {opened==='查看节点明细'?flowView(range,true,true):null}
-        {fold('统计范围怎么算？',()=>hint('默认从节点排行和合计中扣除 DIRECT，顶部累计不变。无法准确扣除时只显示已核对节点小计。选择范围会刷新排行。占比按显示合计计算，节点总量为下载与上传之和。默认分色条按列表顺序显示各节点在本范围的流量占比，圆点与色块一一对应。其余节点为折叠合计，未归属为统计差额。数据不全或变化时暂不绘制总条。双行模式以最大行缩放，蓝色下载、紫色上传。排行与基础快照相差超过一分钟可标为独立采样。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，无节点的流量（如部分 DoH）归入统计差额。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
+        {fold('统计范围怎么算？',()=>hint('默认从节点排行和合计中扣除 DIRECT，顶部累计不变。无法准确扣除时只显示已核对节点小计。选择范围会刷新排行。占比按显示合计计算，节点总量为下载与上传之和。默认分色条按列表顺序显示各节点在本范围的流量占比，圆点与色块一一对应。其余节点为折叠合计，未归属为统计差额。总量待核时，若已核对节点小计与列表上下行分别一致，分色条按小计绘制。无法对平时仅保留数字。双行模式以最大行缩放，蓝色下载、紫色上传。排行与基础快照相差超过一分钟可标为独立采样。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，无节点的流量（如部分 DoH）归入统计差额。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
       </VStack>,ranges[range])}
     </VStack>
   }
@@ -403,7 +403,7 @@ function Setup() {
         setTrial(id)
         try{await Widget.reloadAll();traceNotify('已申请重载，请核对桌面画面码')}catch{traceNotify('已保存，等待系统唤醒')}
       }}><Text font={13} fontWeight={id===trial?'bold':'medium'} foregroundStyle={id===trial?'#12825F':'#2478CE'}>{(id===trial?'✓ ':'')+id+'  '+names[i]}</Text></Button>)}
-      {hint('切换时申请一次全局重载。C 至 F 的界面对照只作用于大号与竖屏，建议参数 p1 和 p2 summary。精简诊断模式优先。E、F 不自行采集，可能显示旧数据，原维护和按钮仍可更新共享数据。完成后选 B。')}
+      {hint('切换时申请一次全局重载。C 至 F 的界面对照只作用于大号与竖屏，建议参数 p1 和 p2 summary。精简诊断模式优先。E、F 不自行采集，可能显示旧数据，原维护和按钮仍可更新共享数据。切换后先核对实例记录中的模式和画面码，完成后选 B。')}
       {traceMsg?hint(traceMsg):null}
     </VStack>
   }
@@ -547,7 +547,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.4.0 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.4.1 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&picked?card('桌面操作',<VStack spacing={8} alignment="leading">
       {hint(key==='base'||key==='board'||key==='range'?'核对本机 Loon 数据并请求桌面刷新。':'会联网检测，可能使用蜂窝和代理流量。')}
       {action(picked[1],runPicked,true)}
@@ -590,7 +590,7 @@ function Setup() {
           if(!setClassic561(!doubleRow)){setReloadError('节点布局未保存');return}
           setDoubleRow(!doubleRow);await requestFrame('节点布局')
         })}
-        {hint(doubleRow?'双行显示相对流量，顶部可另加分布条。':'默认显示一根分色总条。按列表顺序核对颜色、占比和上下行。统计待核对时保留数字。')}
+        {hint(doubleRow?'双行显示相对流量，顶部可另加分布条。':'默认显示一根分色总条。按列表顺序核对颜色、占比和上下行。总量待核时按已核对节点小计绘制，无法对平时保留数字。')}
         {hint('仅改一个竖屏组件可将参数填为 classic（双行）或 summary（分色）。留空跟随设置。手选稳定模式优先使用简化文字。')}
         {doubleRow?flip('竖屏顶部流量分布条',showBar,async()=>{
           if(!setDistribution529(!showBar)){setReloadError('流量显示设置未保存');return}
@@ -689,7 +689,7 @@ async function main() {
     }catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.4.0',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.4.1',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

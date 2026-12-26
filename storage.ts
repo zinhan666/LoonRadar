@@ -1,23 +1,23 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='5.4.0'
+export const radarVersion='5.4.1'
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
 
 // Settings and samples have separate keys. An old widget cannot rewrite a new sample.
 const scoped525=(k:string)=>/^(basic451|part520\.stats|partial520|env520|nodeBoard510v)/.test(k)
-const raw525=(key:string)=>{try{return JSON.parse(vault.get(storage504(key))||'null')}catch{return null}}
+export const raw525=(key:string)=>{try{return JSON.parse(vault.get(storage504(key))||'null')}catch{return null}}
 const choice525=()=>raw525('requestChoice525')
 export const full525=()=>choice525()?.full!==false
 export const epoch525=()=>choice525()?.epoch||'initial'
 
 // Keep both wake writes atomic at the record level. Older installations
 // can still read their own object history. Never compact unknown rows.
-const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
+export const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
 
-function packWake(w:any,anchor:number){
- if((w?.version!==radarVersion&&w?.version!=='5.3.5'&&w?.version!=='5.3.4'&&w?.version!=='5.3.3')||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
+export function packWake(w:any,anchor:number){
+ if((w?.version!==radarVersion&&w?.version!=='5.4.0'&&w?.version!=='5.3.5'&&w?.version!=='5.3.4')||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
  const flags=(w.fast?1:0)|(w.peer?2:0)|(w.auto535?4:0)|(w.returned?8:0)|
    (w.snapshot?16:0)|(w.direct562?32:0)|(w.skip?64:0)
  const tuple=[w.at-anchor,w.targetAt?w.targetAt-w.at:null,flags,w.tag.slice(String(w.at).length+1)]
@@ -25,7 +25,7 @@ function packWake(w:any,anchor:number){
  return tuple
 }
 
-function unpackWake(w:any,version:string,anchor?:number){
+export function unpackWake(w:any,version:string,anchor?:number){
  if(!Array.isArray(w))return w
  const [offset,delta,f,suffix,origin]=w
  const at=(anchor??0)+offset,targetAt=anchor==null?delta:delta==null?undefined:at+delta

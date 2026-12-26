@@ -1,12 +1,20 @@
 // 按尺寸与实例记录启动、提交和返回
 import type { Run } from './lifecycle'
-import { radarVersion, get, hour, memo, recent, sizes501, versioned } from './storage'
+import { radarVersion, get, hour, memo, packWake, raw525, recent, sizes501, unpackWake, versioned, wakeKey } from './storage'
 
 export const pendingWake=new WeakMap<Run,{snapshot?:boolean,direct562?:boolean}>()
 
 export function updateWake(run:Run,flags:{returned?:boolean,snapshot?:boolean,direct562?:boolean,skip?:boolean}){
- const key='wake500'+run.size,rows=get(key)
- const row=Array.isArray(rows)&&rows.find(w=>w?.tag===run.tag)
+ const key='wake500'+run.size,packed=wakeKey(key),data=raw525(packed)
+ if(data?.version===radarVersion&&Number.isSafeInteger(data.anchor)&&Array.isArray(data.rows)){
+   const i=data.rows.findIndex((w:any)=>Array.isArray(w)?data.anchor+w[0]+'-'+w[3]===run.tag:w?.tag===run.tag)
+   if(i<0)return
+   const row=unpackWake(data.rows[i],data.version,data.anchor)
+   data.rows[i]=packWake({...row,...flags},data.anchor)
+   memo(packed,data)
+   return
+ }
+ const rows=get(key),row=Array.isArray(rows)&&rows.find(w=>w?.tag===run.tag)
  if(row){Object.assign(row,flags);memo(key,rows)}
 }
 

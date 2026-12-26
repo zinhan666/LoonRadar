@@ -24,12 +24,16 @@ export function queue532(family:string,source:string,tag:string,display?:{slot?:
  }
  // Use the slot journal for both the header and the independently timed ranking.
  const board=source==='节点流量'
- const last=size==='大'||size==='竖屏'?journalV53(size+'.'+slot).find(x=>
-   x.post&&x.card&&!x.failed&&!x.fallback&&(board?!x.chart?.error&&x.board&&x.chart?.scope===display?.scope:x.basic)):null
+ const cards=size==='大'||size==='竖屏'?journalV53(size+'.'+slot).filter(x=>
+   x.post&&x.card&&!x.failed&&!x.fallback&&(board?!x.chart?.error&&x.board&&x.chart?.scope===display?.scope:x.basic)):[]
+ const last=cards[0]
  const stamp=Number(display?.stamp)||0,frame=Number(display?.frame)||0
  const newer=board?(display?.scope===flowScope()?last?.board:0):last?.basic
  const stale=!!(source!=='切换统计范围'&&Number.isSafeInteger(frame)&&Number.isSafeInteger(stamp)&&frame>0&&stamp>0&&last?.at>frame&&newer>stamp&&(last.end||last.post)<=Date.now()-3000)
- const q={version:radarVersion,source,when:Date.now(),id:tag,slot,stamp,frame,stale,latest:newer,...(display?.ipStart560?{ipStart560:display.ipStart560}:{})}
+ const visible=frame>0&&stamp>0&&newer&&source!=='切换统计范围'?cards.find(x=>x.at===frame&&(board?x.board:x.basic)===stamp):null
+ const newerFrame=visible&&cards.find(x=>x.at>frame&&x.bridge&&x.end>=x.bridge&&x.end<=Date.now()-3000)
+ const priorFrame=stale||newerFrame?{from:stamp,to:newer,board,older:visible&&newerFrame?frame:undefined,returned:newerFrame?.end}:undefined
+ const q={version:radarVersion,source,when:Date.now(),id:tag,slot,stamp,frame,stale,latest:newer,priorFrame,...(display?.ipStart560?{ipStart560:display.ipStart560}:{})}
  return memo(key,q)&&get(key)?.id===tag
 }
 
@@ -120,6 +124,7 @@ export function receipt532(run:Run,base?:any){
    if(done?.id===run.id&&done.tag===run.tag&&!done.failed)memo(key,{...done,returned:Date.now()})
  }
  const p=get('post452'+run.size)
+ if(p?.tag===run.tag)memo('post452'+run.size,{...p,preparedOnly:false,returnedAt:returned})
  if(p?.tag===run.tag&&p.preparedOnly&&p.peerValid){
    const key='peer5300'+run.size,q=get(key)
    if(q?.waiting&&q.at<=run.begin&&advanced537(q,p))memo(key,{...q,waiting:false,attempts:0,answers:(q.answers||0)+1,answered:Date.now()})
@@ -129,7 +134,6 @@ export function receipt532(run:Run,base?:any){
    pendingDelivery562.delete(run)
    if(sent?.tag===run.tag&&sent.id===run.handoff546.id&&sent.ok)recordDelivery546(run,sent.stage==='已发起恢复后完整提交'?'恢复后完整返回':run.handoff546.partAt?'分项返回':'提交返回',sent.basic,true)
  }
- if(p?.tag===run.tag)memo('post452'+run.size,{...p,preparedOnly:false,returnedAt:returned})
  updateWake(run,{...pendingWake.get(run),returned:true})
  pendingWake.delete(run)
  if(!run.id&&!run.foreground562&&sizes501.includes(run.size))finishRegular562(run,p?.tag===run.tag&&p.fallback)
@@ -219,7 +223,7 @@ export function startWidget(family='systemLarge',slot='默认'){
     previous:priorCard?{at:priorCard.post,basic:priorCard.basic,card:true,direct540:priorCard.direct540}:matching531?last:null,
     sibling:!matching531&&last?.version===radarVersion&&last.slot&&slot527(last.slot)===last.slot&&last.slot!==slot&&last.peerValid&&!last.fallback&&
       last.card&&last.returnedAt>=last.at&&last.returnedAt<=begin&&last.at>=last.basic?last.basic:0,
-    anchor:duplicate531?.protected531,repeat:idle531&&!explicit531&&priorCard?.end&&recent(priorCard.newer535,300000)?priorCard.newer535:duplicate531?.basic,replay:explicit531,stale:click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null})
+    anchor:duplicate531?.protected531,repeat:idle531&&!explicit531&&priorCard?.end&&recent(priorCard.newer535,300000)?priorCard.newer535:duplicate531?.basic,replay:explicit531,stale:click?.priorFrame||(click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null)})
   const first={...run,stage:'已启动'}
   memo('diag452'+size,first)
   ownDiagV53.set(run,first)
@@ -316,13 +320,15 @@ export function markWidget(run:Run,stage:string,info:any={}){
       if(!run.id&&!run.foreground562&&!info.preparedOnly&&ok&&!cached535(prior))memo('regular474'+run.size,{at:now,version:run.version})
     }
     const prev=get('post452'+run.size)
-    if((!prev||prev.begin<=run.begin)&&get(key)?.tag===run.tag)memo('post452'+run.size,{...run,peerValid:card&&recent(prior.basic,1200000),preparedOnly:!!info.preparedOnly,fallback:!!info.fallback,at:now,basic:prior.basic||0,
+    if((!prev||prev.begin<=run.begin)&&get(key)?.tag===run.tag)memo('post452'+run.size,{
+      size:run.size,slot:run.slot,tag:run.tag,version:run.version,begin:run.begin,source:run.source,tapKey:run.tapKey,cold:run.cold,
+      handoff546:run.handoff546?{id:run.handoff546.id}:undefined,peerValid:card&&recent(prior.basic,1200000),preparedOnly:!!info.preparedOnly,fallback:!!info.fallback,at:now,basic:prior.basic||0,
       protected531:flightV53.get(run)?.protected531,sync558:!!prior.sync558&&prior.basic===info.tapBasic,afterPart559:!!prior.afterPart559&&prior.basic===info.tapBasic,
       ipSample560:info.ipSample560||0,part558:!prior.basic&&info.card&&!info.fallback&&!prior.fallback?info.part558||0:0,boardAt:info.boardAt||0,timing555:info.timing555,catchup555:!!prior.catchup555,coverageAt:info.coverageAt||0,coverage:info.coverage,latencyAt:info.latencyAt,speed:info.speed,card:info.card||'',id:run.id||prev?.id||''})
   }
   if(!owns)return
   memo(key,{...prior,...info,stage,ms:now-run.begin})
-  if(info.note&&info.note!=='正常')memo('lastIssue451',{at:now,note:info.note})
+  if(info.note&&info.note!=='正常'&&!(info.skipFill&&info.mcp==='正常'&&info.cache))memo('lastIssue451',{at:now,note:info.note})
 }
 
 export function probeText(){

@@ -9,6 +9,11 @@ import { basic, peer521, sharedBase562 } from './snapshots'
 import { beforeReset, epoch525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
 import { changedStatus535, flowScope, previousBase, savedBoard, widgetBoard526 } from './traffic'
 
+export function expired541(b:any){
+ const s=b?.stats
+ return s&&(s.epoch525&&s.epoch525!==epoch525()||beforeReset(b.started)||hidden521(s.at510||b.started)||changedStatus535(b))
+}
+
 export function latest502(run:Run,b:any,final=false){
   const switched535=final&&changedStatus535(b)
   if(final&&!switched535&&b?.complete&&b.stats&&(!b.stats.epoch525||b.stats.epoch525===epoch525())){

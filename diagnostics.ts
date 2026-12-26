@@ -226,7 +226,8 @@ function instanceLineV53(x:any,seen:any){
  if(x.target)segments.push('上轮目标 '+t(x.target))
  if(x.target&&x.at>x.target+60000)segments.push('超过上轮目标 '+Math.floor((x.at-x.target)/60000)+' 分钟启动')
  if(x.tap)segments.push('点击登记 '+t(x.tap))
- if(x.stale531)segments.push((x.stale531.board?'排行':'顶部')+'按钮来自旧画面 '+t(x.stale531.from)+' · 此前更晚的提交登记 '+t(x.stale531.to))
+ if(x.stale531?.returned)segments.push('点击来自 '+t(x.stale531.older)+' 的界面 · 较新一轮已于 '+t(x.stale531.returned)+' 返回 · 请核对同一实例的画面码')
+ if(x.stale531&&x.stale531.to>x.stale531.from)segments.push((x.stale531.board?'排行':'顶部')+'按钮来自旧画面 '+t(x.stale531.from)+' · 此前更晚的提交登记 '+t(x.stale531.to))
  if(x.protected531)segments.push('本次优先显示，暂停追加全局重载')
  if(x.read)segments.push('读 '+t(x.read)+(x.readEnd?' → '+t(x.readEnd)+' · '+(x.readEnd-x.read)+' ms':''))
  if(x.readEnd)segments.push((x.origin||'无来源')+' · '+(x.reuse?'复用':'本轮读取')+' · 首读完整快照 '+t(x.readAt))
@@ -237,6 +238,7 @@ function instanceLineV53(x:any,seen:any){
  if(x.latency||x.speed)segments.push('延迟 '+t(x.latency)+' · 下载 '+t(x.speed))
  if(x.originalPost)segments.push('原提交登记 '+t(x.originalPost))
  if(x.post)segments.push('组装完成 '+t(x.ready)+(Number.isFinite(x.buildMs)?' · '+x.buildMs+' ms':'')+'\n提交登记 '+t(x.post)+(x.bridge?' · 调用前 '+t(x.bridge):'')+' · 返回 '+t(x.end)+(x.end?' · '+(x.end-(x.bridge||x.post))+' ms':''))
+ if(x.ready&&x.bridge>=x.ready)segments.push('组装完成至调用前 '+(x.bridge-x.ready)+' ms')
  if(x.newer535)segments.push('返回时已见更新快照 '+t(x.newer535)+' · 本次提交内容不变，待下次启动核对')
  if(x.failed)segments.push('异常 '+t(x.failed))
  if(x.post)segments.push((x.basic?'提交快照 '+t(x.basic):x.part?'提交分项 '+t(x.part):'提交快照 —')+' · 下次目标 '+t(x.next))
@@ -267,7 +269,7 @@ export function instanceReportV53(key='',batch=''){
   if(batch&&!b)return '所选批次已过期或被替换，请重选'
   const order=validKeyV53(key)?[key]:optionsV53()
   const ticket=batch?null:versioned('manual451.reshow531')
-  const lines=['Loon Radar 5.4.0 · 最近 48 小时有限记录',batchLineV53(b)]
+  const lines=['Loon Radar 5.4.1 · 最近 48 小时有限记录',batchLineV53(b)]
   if(!key&&b?.registered)for(const k of sizes501)if(!order.some(s=>s.startsWith(k+'.')))lines.push(k+' · 保留记录中未见实例')
   if(!order.length)lines.push('尚无实例启动记录')
   for(const k of order){
@@ -421,7 +423,7 @@ export function cooperation526(){
 }
 
 export function compareIntervals(previous=false){
- const versions=previous?['5.3.5','5.3.4','5.3.3']:[radarVersion,'5.3.5','5.3.4']
+ const versions=previous?['5.4.0','5.3.5','5.3.4']:[radarVersion,'5.4.0','5.3.5']
  const fmt=(ms:number)=>(ms/60000).toFixed(1)
  const describe=(ts:number[])=>{
    const points=Array.from(new Set(ts)).sort((a,b)=>b-a)
