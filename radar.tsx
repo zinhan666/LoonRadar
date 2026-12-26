@@ -53,9 +53,9 @@ function panel() {
   return <RoundedRectangle cornerRadius={13} style="continuous" fill={theme500.card}/>
 }
 function title(symbol:string,name:string,color:typeof blue,extra:string) {
-  return <HStack spacing={4}>
+  return <HStack spacing={4} frame={{height:15}}>
     <Image systemName={symbol} foregroundStyle={color} font={10}/>
-    <Text font={11} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>{name}</Text>
+    <Text font={10.5} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.78}>{name}</Text>
     {controlMode()!==3&&(symbol==='sparkles'||symbol==='play.rectangle.fill')?<Text font={8.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.78} padding={{horizontal:4,vertical:2}} background={<Capsule fill={symbol==='sparkles'?{light:"#E6E2FF",dark:"#40375C"}:{light:"#DBEBFF",dark:"#1D4167"}}/>}>↻ 检测</Text>:null}
     <Spacer minLength={0}/>
     {extra.includes(' · ')||/点此检测|已测|待核|可用|可达|异常/.test(extra)?<HStack spacing={3}>{extra.split(' · ').map((t,i)=><Text key={i} font={8} fontWeight="semibold" foregroundStyle={/异常|超时|受限/.test(t)?red:/待核|部分|验证|待补/.test(t)?amber:t.includes('可用')?green:t.includes('可达')?blue:/已测|点此检测/.test(t)?color:muted} lineLimit={1} minScaleFactor={0.72}>{i?'· '+t:t}</Text>)}</HStack>:<Text font={9.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.65}>{extra}</Text>}
@@ -73,7 +73,7 @@ function metric(icon:string,name:string,color:typeof blue,value:string,ratio?:nu
   return <VStack alignment="center" spacing={3} frame={column}>
     <HStack spacing={2} frame={{height:13}}>
       <Image systemName={icon} font={10} foregroundStyle={color} frame={{width:12,height:12}}/>
-      <Text font={9} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
+      <Text font={9} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
     </HStack>
     <VStack spacing={1} frame={{height:17}}>
       <HStack spacing={2} frame={{height:13}}>
@@ -122,8 +122,8 @@ function gauge(score:number|null|undefined,old=false,light=false) {
 }
 function property(name:string,value:string,tint=ink) {
   return <VStack alignment="center" spacing={3} frame={column}>
-    <Text font={8} foregroundStyle={muted} lineLimit={1}>{name}</Text>
-    <Text font={10} fontWeight="semibold" foregroundStyle={tint} lineLimit={1} minScaleFactor={0.7}>{value}</Text>
+    <Text font={8} fontWeight="medium" frame={{height:10}} foregroundStyle={muted} lineLimit={1}>{name}</Text>
+    <Text font={10} frame={{height:12}} fontWeight="semibold" foregroundStyle={tint} lineLimit={1} minScaleFactor={0.7}>{value}</Text>
   </VStack>
 }
 // Keep snapshot freshness separate from the independently confirmed tunnel clock.
@@ -157,8 +157,8 @@ function headerLayout556(small:boolean){
     small,tiny,micro,narrow,roomy,wide,tight:small||w<334,
     wave:small?w>=135:w>=316,
     spacing:tiny?2:w<356?3:w<381?4:6,
-    title:small?tiny?52:57:tiny?51:narrow?57:wide?74:roomy?63:60,
-    version:tiny?22:narrow?25:wide?33:roomy?28:26,
+    title:tiny?52:wide?74:60,
+    version:tiny?22:wide?33:26,
     mode:small?micro?29:tiny?32:35:tiny?33:narrow?37:wide?45:roomy?40:39,
     timer:small?micro?37:tiny?39:42:tiny?39:narrow?42:wide?55:roomy?47:45
   }
@@ -212,12 +212,12 @@ export function PanelHeader(p:any){
   const mode531=controlMode(),mini=!!p.small,health=p.health||0
   const s=headerLayout556(mini),options=display500(),state=snapshotStyle556(p.stamp,health)
   const version=options.version
-  const nameFont=s.tiny?9:s.narrow?10:s.wide?13:s.roomy?11.4:10.8
+  const nameFont=s.tiny?9.5:s.wide?13:10.5
   const markSize=s.tiny?10:s.narrow?11:s.wide?15:13
   const brand=<HStack spacing={s.narrow?2:3}>
     {s.wave?<Image systemName="waveform.path.ecg" font={markSize-1} frame={{width:markSize,height:16}} foregroundStyle={blue}/>:null}
     <Text font={nameFont} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:s.title}} minScaleFactor={p.mark?0.6:0.78}>{p.instanceCode||(p.mark?'Loon Radar '+p.mark.slice(0,2):'Loon Radar')}</Text>
-    {version?<Text font={s.tiny?6.4:s.narrow?7:s.wide?9:s.roomy?7.9:7.4} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.3'}</Text>:null}
+    {version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={state.warning?red:muted}>{state.warning||'v5.3.4'}</Text>:null}
   </HStack>
   const refresh=()=><Fresh491 action={mode531} layout={s} options={options} state={state} health={health} stamp={p.stamp}/>
   const snapshot=tapControl('base',()=><Button intent={Base532Intent({family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0})} buttonStyle="plain">{refresh()}</Button>,refresh)
@@ -264,7 +264,7 @@ export function Radar(p:any) {
       <Text font={10} fontWeight="semibold" lineLimit={1} minScaleFactor={0.7} foregroundStyle={ink}>{name}</Text>
       <Text font={9} lineLimit={1} minScaleFactor={0.65} foregroundStyle={last?.old?.[i]?muted:severity(state)===2?red:success(state)?green:state==='可达'?blue:muted}>{[last?.old?.[i]?'历史':last?.regions?.[i],state].filter(Boolean).join(' ')}</Text>
     </VStack>
-    const iconSize=[18,19,18,18,20,18,19,18,20,20,18,18][i]??18
+    const iconSize=tall||p.stable?18:19
     const area=last?.regions?.[i]
     const history=last?.old?.[i]&&checks[i]
     const detail=history?'历史':area&&area!=='—'?area:''
@@ -273,37 +273,28 @@ export function Radar(p:any) {
       {p.light?<Text font={10} fontWeight="bold" frame={{width:18,height:18}} foregroundStyle={i<6?blue:purple}>{name.slice(0,2)}</Text>:tall||p.stable?<Image filePath={Path.join(iconDir,'assets',appID+'.jpg')} resizable frame={{width:iconSize,height:iconSize}}/>:<ZStack frame={{width:20,height:20}} clipped><RoundedRectangle cornerRadius={5} fill={{light:'#F2F5FA',dark:'#414755'}} frame={{width:20,height:20}}/><Image filePath={Path.join(iconDir,'assets',appID+'.jpg')}
         resizable frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:4}}/></ZStack>}
       <VStack alignment="leading" spacing={2} frame={flex}>
-        <Text font={tall&&height>=590?9.5:9} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-        <HStack spacing={2}>{detail?<Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}<Text font={8.5} foregroundStyle={history?muted:severity(state)===2?red:success(state)?green:state==='可达'?blue:['待测','待更新','待核对','待补测','限时延后','排队中','待重试','待复核','未知'].includes(state)?muted:amber} lineLimit={1} minScaleFactor={0.65}>{!history&&severity(state)===2?'! '+state:state}</Text></HStack>
+        <Text font={9} frame={{height:11}} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
+        <HStack spacing={2} frame={{height:10}}>{detail?<Text font={8.5} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}<Text font={8.5} foregroundStyle={history?muted:severity(state)===2?red:success(state)?green:state==='可达'?blue:['待测','待更新','待核对','待补测','限时延后','排队中','待重试','待复核','未知'].includes(state)?muted:amber} lineLimit={1} minScaleFactor={0.65}>{!history&&severity(state)===2?'! '+state:state}</Text></HStack>
       </VStack>
     </HStack>
   }
   const progress=(i:number)=>checks.slice(i,i+6).filter((v,j)=>v&&v!=='未测'&&!last?.old?.[i+j]).length
   const coverage=(i:number)=>sectionStatus(checks,last?.old||[],i,tall&&Number((Runtime as any).Widget?.displaySize?.width)>=320)
+  const header=(i:number,wide=false)=>{
+    const label=()=> <VStack spacing={3}>
+      {title(i?'sparkles':'play.rectangle.fill',i?'AI 服务':'流媒体',i?purple:blue,coverage(i))}
+      {progress(6)<6||!wide&&progress(0)<6?bar(progress(i)/6,i?purple:blue,wide?160:96):null}
+    </VStack>
+    return tapControl(i?'ai':'media',()=><Button buttonStyle="plain" intent={i?AIIntent(undefined):MediaIntent(undefined)}>{label()}</Button>,label)
+  }
   const section=(i:number) => <VStack spacing={tileGap} padding={8} frame={flex} background={panel()}>
-    {tapControl((i?'ai':'media'),()=>(<Button buttonStyle="plain" intent={i?AIIntent(undefined):MediaIntent(undefined)}>
-      <VStack spacing={3}>
-      {title(i?'sparkles':'play.rectangle.fill',i?'AI 服务':'流媒体',i?purple:blue,coverage(i))}
-      {progress(0)<6||progress(6)<6?bar(progress(i)/6,i?purple:blue,96):null}
-      </VStack>
-    </Button>),()=>(<VStack spacing={3}>
-      {title(i?'sparkles':'play.rectangle.fill',i?'AI 服务':'流媒体',i?purple:blue,coverage(i))}
-      {progress(0)<6||progress(6)<6?bar(progress(i)/6,i?purple:blue,96):null}
-      </VStack>))}
+    {header(i)}
     <HStack spacing={tileGap}>{tile(i)}{tile(i+1)}</HStack>
     <HStack spacing={tileGap}>{tile(i+2)}{tile(i+3)}</HStack>
     <HStack spacing={tileGap}>{tile(i+4)}{tile(i+5)}</HStack>
   </VStack>
   const portraitAI=tall?<VStack spacing={tileGap} padding={8} frame={flex} background={panel()}>
-    {tapControl('ai',()=>(<Button buttonStyle="plain" intent={AIIntent(undefined)}>
-      <VStack spacing={3}>
-      {title('sparkles','AI 服务',purple,coverage(6))}
-      {progress(6)<6?bar(progress(6)/6,purple,160):null}
-      </VStack>
-    </Button>),()=>(<VStack spacing={3}>
-      {title('sparkles','AI 服务',purple,coverage(6))}
-      {progress(6)<6?bar(progress(6)/6,purple,160):null}
-      </VStack>))}
+    {header(6,true)}
     <HStack spacing={tileGap}>{tile(6)}{tile(7)}{tile(8)}</HStack>
     <HStack spacing={tileGap}>{tile(9)}{tile(10)}{tile(11)}</HStack>
   </VStack>:null
@@ -316,20 +307,43 @@ export function Radar(p:any) {
   const delay=reading.value==='点刷新'?'待测速':reading.value
   const tested=reading.time
   const ms=/^\d+ ms$/.test(delay)?parseInt(delay,10):null
-  const ageLabel=(_age:number,when:string,action:string)=>when?when+' · '+action:action
   const delayInk=reading.age>=3&&tested?muted:reading.age>=1&&tested?{light:'#54758A',dark:'#A0B7C9'}:ms==null?(/超时|失败/.test(delay)?red:muted):ms<=100?green:ms<=200?blue:ms<=400?amber:red
   const downStamp559=speed.time&&speed.deep&&speed.ok?speed.time+' · 深测值':speed.time
   const downloadLabel559=controlMode()===3?downStamp559||'暂无记录':lightHint||
-    ((speed.time?speed.deep&&speed.ok?downStamp559:ageLabel(speed.old?Math.max(3,speed.age):speed.age,speed.time,'轻测'):'轻测 ≤4 MiB')+' ›')
+    ((speed.time?speed.deep&&speed.ok?downStamp559:speed.time+' · 轻测':'轻测 ≤4 MiB')+' ›')
   const speedInk=speed.old||speed.age>=3?muted:speed.age>=1?{light:'#54758A',dark:'#A0B7C9'}:speed.ok?blue:speed.time?red:blue
+  const measurementTile=(download:boolean,native=false)=>{
+    const color=download?speedInk:delayInk
+    const unit=download?(speed.ok?'Mbps':''):(ms!=null?'ms':'')
+    const value=download?(speed.ok||speed.time?speed.value:controlMode()===3?'待测速':speed.reason==='线路不符'?'重新测速':'点击测速'):(ms==null?delay:String(ms))
+    const old=download?speed.time&&(speed.old||speed.age>=0.5):tested&&reading.age>=0.5
+    const note=download?downloadLabel559:controlMode()===3?tested||'暂无记录':(tested?tested+' · 重测':'点测延迟')+' ›'
+    return <VStack spacing={2} frame={column} background={native?<RoundedRectangle cornerRadius={6} fill={theme500.card}/>:undefined}>
+      <HStack spacing={2} frame={{height:18}}>
+        <Image systemName={download?'arrow.down.circle.fill':'bolt.fill'} font={11} foregroundStyle={color}/>
+        <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.62}>{value}</Text>
+        {unit?<Text font={8} fontWeight="semibold" foregroundStyle={color} lineLimit={1}>{unit}</Text>:null}
+      </HStack>
+      <Text font={8.5} foregroundStyle={old?amber:blue} lineLimit={1} minScaleFactor={0.65} padding={{horizontal:4,vertical:1}} background={<Capsule fill={theme500.tile}/>}>{note}</Text>
+    </VStack>
+  }
+  const delayTile=()=>measurementTile(false)
+  const downloadTile=(native=false)=>measurementTile(true,native)
+  const ipTile=()=><VStack spacing={3} frame={column} padding={{vertical:3}} background={<RoundedRectangle cornerRadius={8} fill={{light:'#E8E5FE',dark:'#39354F'}}/>}>
+    <HStack spacing={3} frame={{height:10}}>
+      {controlMode()===3?null:<Image systemName="arrow.clockwise" font={8} foregroundStyle={purple}/>}
+      <Text font={8} fontWeight="medium" foregroundStyle={purple} lineLimit={1}>{controlMode()===3?'IP 采样':last?.cached?'复查 IP':ip?'IP 采样':'测 IP'}</Text>
+    </HStack>
+    <Text font={10} frame={{height:12}} fontWeight="semibold" monospacedDigit foregroundStyle={stale?amber:purple} lineLimit={1}>{!ip && last?.ipError?(controlMode()===3?'未获取':'重试'):stamp}</Text>
+  </VStack>
   const dashboard=<VStack spacing={rowGap} padding={{horizontal:12,vertical:tall?9:11}} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
     <PanelHeader instanceCode={p.instanceCode} tunnelStamp={p.tunnelStamp} tunnelHealth={p.tunnelHealth} frame532={p.frame532} slot={p.slot} manual={p.manual} mark={p.mark} dashboard startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
     {statistics558(p)}
     <HStack spacing={rowGap}>
       <HStack spacing={6} padding={8} frame={flex} background={panel()}>
         <VStack alignment="leading" spacing={4} frame={diagnostic}>
-          <HStack spacing={3}>
-            <Text font={10} fontWeight="semibold" foregroundStyle={blue} lineLimit={1} minScaleFactor={0.7}>{last?.source||'出口 IP'}</Text>
+          <HStack spacing={3} frame={{height:15}}>
+            <Text font={10.5} fontWeight="bold" foregroundStyle={blue} lineLimit={1} minScaleFactor={0.7}>{last?.source||'出口 IP'}</Text>
             {ipNote?<Text font={8.5} monospacedDigit foregroundStyle={stale?amber:muted} lineLimit={1} minScaleFactor={0.7}>{ipNote}</Text>:null}
           </HStack>
           <Text font={14} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.65}>{cityLabel(ip?.city ?? last?.ipError ?? (last?.ipWhen?'未获取':'待检测'))}</Text>
@@ -341,48 +355,16 @@ export function Radar(p:any) {
         <VStack alignment="leading" spacing={4} frame={diagnostic}>
         {groupLabel(p.rows)==='请选组'?controlMode()===3?<Text font={10}>未选测速组</Text>:<Link url={p.setupURL}>
           <VStack alignment="leading" spacing={5} frame={column}>
-            <Text font={10} foregroundStyle={ink} fontWeight="semibold">测速策略</Text>
+            <Text font={10.5} foregroundStyle={ink} fontWeight="bold">测速策略</Text>
             <Text font={12} foregroundStyle={blue} fontWeight="bold">{p.rows?'选择测速组 ›':'检查连接 ›'}</Text>
             <Text font={8.5} foregroundStyle={muted}>配置后可测延迟和下载</Text>
           </VStack>
         </Link>:<VStack spacing={4} frame={column}>
         {title('point.3.connected.trianglepath.dotted',currentGroup()||'测速策略',purple,groupLabel(p.rows))}
         <HStack spacing={4}>
-          {tapControl('latency',()=>(<Button intent={RefreshIntent(undefined)} buttonStyle="plain" frame={column}>
-            <VStack spacing={2} frame={column}>
-              <HStack spacing={2} frame={{height:18}}>
-                <Image systemName="bolt.fill" font={11} foregroundStyle={delayInk}/>
-                <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={delayInk} lineLimit={1} minScaleFactor={0.62}>{ms==null?delay:String(ms)}</Text>
-                {ms!=null?<Text font={8} fontWeight="semibold" foregroundStyle={delayInk} lineLimit={1}>ms</Text>:null}
-              </HStack>
-              <Text font={8.5} foregroundStyle={tested&&reading.age>=0.5?amber:blue} lineLimit={1} minScaleFactor={0.65} padding={{horizontal:4,vertical:1}} background={<Capsule fill={theme500.tile}/>}>{controlMode()===3?tested||'暂无记录':(tested?ageLabel(reading.age,tested,'重测'):'点测延迟')+' ›'}</Text>
-            </VStack>
-          </Button>),()=>(<VStack spacing={2} frame={column}>
-              <HStack spacing={2} frame={{height:18}}>
-                <Image systemName="bolt.fill" font={11} foregroundStyle={delayInk}/>
-                <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={delayInk} lineLimit={1} minScaleFactor={0.62}>{ms==null?delay:String(ms)}</Text>
-                {ms!=null?<Text font={8} fontWeight="semibold" foregroundStyle={delayInk} lineLimit={1}>ms</Text>:null}
-              </HStack>
-              <Text font={8.5} foregroundStyle={tested&&reading.age>=0.5?amber:blue} lineLimit={1} minScaleFactor={0.65} padding={{horizontal:4,vertical:1}} background={<Capsule fill={theme500.tile}/>}>{controlMode()===3?tested||'暂无记录':(tested?ageLabel(reading.age,tested,'重测'):'点测延迟')+' ›'}</Text>
-            </VStack>))}
+          {tapControl('latency',()=>(<Button intent={RefreshIntent(undefined)} buttonStyle="plain" frame={column}>{delayTile()}</Button>),delayTile)}
           {divider(25)}
-          {tapControl('download',()=>(<Button intent={DownloadIntent(lightTap)} buttonStyle="plain" frame={column}>
-            <VStack spacing={2} frame={column} background={<RoundedRectangle cornerRadius={6} fill={theme500.card}/>}>
-              <HStack spacing={2} frame={{height:18}}>
-                <Image systemName="arrow.down.circle.fill" font={11} foregroundStyle={speedInk}/>
-                <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={speedInk} lineLimit={1} minScaleFactor={0.62}>{speed.ok||speed.time?speed.value:controlMode()===3?'待测速':speed.reason==='线路不符'?'重新测速':'点击测速'}</Text>
-                {speed.ok?<Text font={8} fontWeight="semibold" foregroundStyle={speedInk} lineLimit={1}>Mbps</Text>:null}
-              </HStack>
-              <Text font={8.5} foregroundStyle={speed.time&&(speed.old||speed.age>=0.5)?amber:blue} lineLimit={1} minScaleFactor={0.65} padding={{horizontal:4,vertical:1}} background={<Capsule fill={theme500.tile}/>}>{downloadLabel559}</Text>
-            </VStack>
-          </Button>),()=>(<VStack spacing={2} frame={column}>
-              <HStack spacing={2} frame={{height:18}}>
-                <Image systemName="arrow.down.circle.fill" font={11} foregroundStyle={speedInk}/>
-                <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={speedInk} lineLimit={1} minScaleFactor={0.62}>{speed.ok||speed.time?speed.value:controlMode()===3?'待测速':speed.reason==='线路不符'?'重新测速':'点击测速'}</Text>
-                {speed.ok?<Text font={8} fontWeight="semibold" foregroundStyle={speedInk} lineLimit={1}>Mbps</Text>:null}
-              </HStack>
-              <Text font={8.5} foregroundStyle={speed.time&&(speed.old||speed.age>=0.5)?amber:blue} lineLimit={1} minScaleFactor={0.65} padding={{horizontal:4,vertical:1}} background={<Capsule fill={theme500.tile}/>}>{downloadLabel559}</Text>
-            </VStack>))}
+          {tapControl('download',()=>(<Button intent={DownloadIntent(lightTap)} buttonStyle="plain" frame={column}>{downloadTile(true)}</Button>),downloadTile)}
         </HStack>
         </VStack>}
         </VStack>
@@ -400,21 +382,7 @@ export function Radar(p:any) {
       {property('估算风险',ip?.risk??'—',stale?muted:ip?.risk==='高风险'?{light:'#BC3030',dark:'#FF8383'}:ip?.risk==='中风险'?amber:ip?.risk==='低风险'?green:muted)}
       {divider(19)}
       <VStack frame={column}>
-        {tapControl('ip',()=>(<Button intent={IPRefreshIntent(undefined)} buttonStyle="plain">
-          <VStack spacing={2} frame={column} padding={{vertical:3}} background={<RoundedRectangle cornerRadius={8} fill={{light:'#E8E5FE',dark:'#39354F'}}/>}>
-            <HStack spacing={3}>
-              {controlMode()===3?null:<Image systemName="arrow.clockwise" font={8} foregroundStyle={purple}/>}
-              <Text font={8} foregroundStyle={purple} lineLimit={1}>{controlMode()===3?'IP 采样':last?.cached?'复查 IP':ip?'IP 采样':'测 IP'}</Text>
-            </HStack>
-            <Text font={10} fontWeight="semibold" monospacedDigit foregroundStyle={stale?amber:purple} lineLimit={1}>{!ip && last?.ipError?(controlMode()===3?'未获取':'重试'):stamp}</Text>
-          </VStack>
-        </Button>),()=>(<VStack spacing={2} frame={column} padding={{vertical:3}} background={<RoundedRectangle cornerRadius={8} fill={{light:'#E8E5FE',dark:'#39354F'}}/>}>
-            <HStack spacing={3}>
-              {controlMode()===3?null:<Image systemName="arrow.clockwise" font={8} foregroundStyle={purple}/>}
-              <Text font={8} foregroundStyle={purple} lineLimit={1}>{controlMode()===3?'IP 采样':last?.cached?'复查 IP':ip?'IP 采样':'测 IP'}</Text>
-            </HStack>
-            <Text font={10} fontWeight="semibold" monospacedDigit foregroundStyle={stale?amber:purple} lineLimit={1}>{!ip && last?.ipError?(controlMode()===3?'未获取':'重试'):stamp}</Text>
-          </VStack>))}
+        {tapControl('ip',()=>(<Button intent={IPRefreshIntent(undefined)} buttonStyle="plain">{ipTile()}</Button>),ipTile)}
       </VStack>
     </HStack>
   </VStack>

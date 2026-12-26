@@ -531,7 +531,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.3 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.3.4 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&picked?card('桌面操作',<VStack spacing={8} alignment="leading">
       {hint(key==='base'||key==='board'||key==='range'?'核对本机 Loon 数据并请求桌面刷新。':'会联网检测，可能使用蜂窝和代理流量。')}
       {action(picked[1],runPicked,true)}
@@ -673,7 +673,7 @@ async function main() {
     }catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.3',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.3.4',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

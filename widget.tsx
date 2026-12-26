@@ -30,18 +30,18 @@ function pick(obj: any, k: string): number | undefined {
 // Share the same flexible, centred column geometry as the large summary strip.
 // Keep title and value on separate axes so short values do not follow the icon.
 const compactColumn={minWidth:0,maxWidth:'infinity' as const,alignment:'center' as const}
-function Cell(p: { icon: string; label: string; value: string; color?: any; fontSize?: number; valueColor?: any; platform?: boolean; file?: string }) {
+function Cell(p: { icon: string; label: string; value: string; color?: any; valueColor?: any; platform?: boolean; file?: string }) {
   return (
     <VStack alignment="center" spacing={3} padding={{ horizontal: compact558.narrow?3:5, vertical: compact558.inset }}
       frame={compactColumn} background={<RoundedRectangle cornerRadius={12} style="continuous" fill={CARD}/>}>
       <HStack spacing={compact558.narrow?2:3} frame={{height:15}}>
         {p.file ? <Image filePath={Path.join((Script as any).directoryPath ?? (Script as any).directory,'assets',p.file)} resizable frame={{width:15,height:15}} clipShape={{type:'rect',cornerRadius:3}}/> :
           p.platform ? <ZStack frame={{width:15,height:15}}><RoundedRectangle cornerRadius={4} fill={theme500.tile}/><Image systemName={p.icon} font={11} foregroundStyle={p.color}/></ZStack> :
-          <Image systemName={p.icon} font={11} foregroundStyle={p.color ?? BLUE} frame={{width:14,alignment:'center'}}/>}
-        <Text font={p.platform?9:compact558.narrow?9:10} foregroundStyle={T2} lineLimit={1} minScaleFactor={0.65}>{p.label}</Text>
+          <Image systemName={p.icon} font={11} foregroundStyle={p.color ?? BLUE} frame={{width:15,height:15,alignment:'center'}}/>}
+        <Text font={compact558.narrow?9:9.5} fontWeight="medium" frame={{height:15}} foregroundStyle={T2} lineLimit={1} minScaleFactor={0.65}>{p.label}</Text>
       </HStack>
-      <Text frame={{height:14}} font={p.fontSize ?? 11} fontWeight="semibold" monospacedDigit
-        foregroundStyle={p.valueColor??(p.icon==='bolt.fill'?p.color:T1)} lineLimit={1} minScaleFactor={p.platform?0.7:0.55}>{p.value}</Text>
+      <Text frame={{height:14}} font={11} fontWeight="semibold" monospacedDigit
+        foregroundStyle={p.valueColor??(p.icon==='bolt.fill'?p.color:T1)} lineLimit={1} minScaleFactor={0.68}>{p.value}</Text>
     </VStack>
   )
 }
@@ -175,7 +175,7 @@ async function main() {
     markWidget(run,'已提交',{preparedOnly:true,date,card:'精简模式',mcp:'本地'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.3.3 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.3.4 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -220,7 +220,7 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     firstDeadline=Infinity
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.3.3</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.3.4</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
       <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon Radar 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
@@ -241,134 +241,148 @@ async function main() {
   const warm=haveBoard&&stats&&haveBoard.id===stats.neId&&haveBoard.kind525===stats.kind525&&haveBoard.at<=stats.at510&&Date.now()-haveBoard.at<600000
   const boardEnd=Math.min(run.begin+4000,Date.now()+(boardTap?2700:warm?160:950))
   let board=trafficJob&&boardEnd>Date.now()?await within(trafficJob,boardEnd):undefined
-  if(original){
-    let finalBase=latest502(run,original)
-    if(big&&hasKey()){
-      const switched=scope!==flowScope()
-      if(switched){scope=flowScope();board=undefined}
-      const current=finalBase.stats
-      if(!fastFirst&&run.source!=='下载轻测'&&(switched||trafficJob&&trafficAt!==current?.at510)&&finalBase.complete&&current?.at510&&Date.now()-current.at510<15000&&Date.now()<run.begin+3350){
-        board=await within(loadTraffic(current),Math.min(run.begin+3500,Date.now()+420))
-        finalBase=latest502(run,finalBase)
+  let aligned:any
+  for(let pass=0;pass<2;pass++){
+    if(original){
+      let finalBase=pass?aligned:latest502(run,original)
+      if(!pass&&big&&hasKey()){
+        const switched=scope!==flowScope()
+        if(switched){scope=flowScope();board=undefined}
+        const current=finalBase.stats
+        if(!fastFirst&&run.source!=='下载轻测'&&(switched||trafficJob&&trafficAt!==current?.at510)&&finalBase.complete&&current?.at510&&Date.now()-current.at510<15000&&Date.now()<run.begin+3350){
+          board=await within(loadTraffic(current),Math.min(run.begin+3500,Date.now()+420))
+          finalBase=latest502(run,finalBase)
+        }
+      }
+      if(finalBase!==original){
+        original=finalBase
+        if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');startedAt=finalBase.st?.startedAt;uptime=finalBase.st?.uptimeSeconds;ok=finalBase.complete;old=!ok;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
+        stamp=finalBase.when||finalBase.partAt||0;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
+        mode=old?(finalBase.times?.stats&&finalBase.times.stats<finalBase.started?'统计缓存':stamp?'部分数据':'待刷新'):({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
       }
     }
-    if(finalBase!==original){
-      original=finalBase
-      if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');startedAt=finalBase.st?.startedAt;uptime=finalBase.st?.uptimeSeconds;ok=finalBase.complete;old=!ok;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
-      stamp=finalBase.when||finalBase.partAt||0;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
-      mode=old?(finalBase.times?.stats&&finalBase.times.stats<finalBase.started?'统计缓存':stamp?'部分数据':'待刷新'):({rule:'自动分流',proxy:'全局代理',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
+    const headerState=header551(original,stamp,mode)
+    mode=headerState.mode
+    submittedBasic533=ok?stamp:0
+    part558=ok?0:stamp
+    const exit=groupLabel(rows)
+    const needsGroup=exit==='请选组'
+    let down = pick(stats,'downloadBytes'), up = pick(stats,'uploadBytes')
+    const session=stats?null:original?.st
+    const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
+    const aggregate=!splitBytes&&session?.totalBytes!=null
+    const connected=session?.connections!=null
+    const bytesDown=()=>fmtBytes(down??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined))
+    const bytesUp=()=>fmtBytes(up??(splitBytes?session.uploadBytes:undefined))
+    const active = pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
+    const result=measurement(rows),downTest=speedReading(rows)
+    latencyAt492=result.at
+    if(!small)sync491={rev:downTest.revision,reason:downTest.reason}
+    // A previous same-route success can still look valid until Keychain changes propagate.
+    lightRetry551=!!run.lightRev551&&!(downTest.revision>=run.lightRev551)
+    if(lightRetry551)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
+    const delay=needsGroup?'—':result.value==='点刷新'?'待测速':result.value
+    const delayTint=!/ms$/.test(delay)||result.age>=1?T2:parseInt(delay)<=100?GREEN:parseInt(delay)<=200?BLUE:parseInt(delay)<=400?ORANGE:RED
+    const memUsed = pick(mm,'usedBytes'), avail = pick(mm,'availableBytes')
+    const memRatio = memUsed !== undefined && avail !== undefined && memUsed + avail > 0 ? memUsed / (memUsed + avail) : undefined
+    const time = stamp?new Date(stamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }):'—'
+    const assemblingV53=(layout:string)=>{
+      markWidget(run,'实例组装',{basic:submittedBasic533,sample:original?.started,stat:stats?.at510,kind:stats?.kind525,
+        rebuilt:!!pass,split:stats?.split553,reuse:original?.reused,layout,board:board?.at,ip:report?.ipChecked||report?.ipWhen,
+        pending:!!board&&(board.partial||!!board.retryMissing),platform:Math.max(0,...resultTimes(report).slice(0,12)),
+        speed:sync491?.rev,latency:latencyAt492})
+      assembly528=Date.now()
     }
-  }
-  const headerState=header551(original,stamp,mode)
-  mode=headerState.mode
-  submittedBasic533=ok?stamp:0
-  part558=ok?0:stamp
-  const exit=groupLabel(rows)
-  const needsGroup=exit==='请选组'
-  let down = pick(stats,'downloadBytes'), up = pick(stats,'uploadBytes')
-  const session=stats?null:original?.st
-  const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
-  const aggregate=!splitBytes&&session?.totalBytes!=null
-  const connected=session?.connections!=null
-  const bytesDown=()=>fmtBytes(down??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined))
-  const bytesUp=()=>fmtBytes(up??(splitBytes?session.uploadBytes:undefined))
-  const active = pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
-  const result=measurement(rows),downTest=speedReading(rows)
-  latencyAt492=result.at
-  if(!small)sync491={rev:downTest.revision,reason:downTest.reason}
-  // A previous same-route success can still look valid until Keychain changes propagate.
-  lightRetry551=!!run.lightRev551&&!(downTest.revision>=run.lightRev551)
-  if(lightRetry551)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
-  const delay=needsGroup?'—':result.value==='点刷新'?'待测速':result.value
-  const delayTint=!/ms$/.test(delay)||result.age>=1?T2:parseInt(delay)<=100?GREEN:parseInt(delay)<=200?BLUE:parseInt(delay)<=400?ORANGE:RED
-  const memUsed = pick(mm,'usedBytes'), avail = pick(mm,'availableBytes')
-  const memRatio = memUsed !== undefined && avail !== undefined && memUsed + avail > 0 ? memUsed / (memUsed + avail) : undefined
-  const time = stamp?new Date(stamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }):'—'
-  const assemblingV53=(layout:string)=>{
-    markWidget(run,'实例组装',{basic:submittedBasic533,sample:original?.started,stat:stats?.at510,kind:stats?.kind525,
-      split:stats?.split553,reuse:original?.reused,layout,board:board?.at,ip:report?.ipChecked||report?.ipWhen,
-      pending:!!board&&(board.partial||!!board.retryMissing),platform:Math.max(0,...resultTimes(report).slice(0,12)),
-      speed:sync491?.rev,latency:latencyAt492})
-    assembly528=Date.now()
-  }
-  if(large){
-    markWidget(run,'渲染 Radar')
-    if(big&&hasKey()){
-      scope=flowScope()
-      if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
-      const cached=savedBoard(scope)
-      if(stats&&cached&&cached.kind525===stats.kind525&&cached.id===stats.neId&&cached.at<=stats.at510&&Date.now()-cached.at<7200000&&(scope!==0||cached.at>=stats.at510||(cached.rawDown??cached.down)<=stats.downloadBytes&&(cached.rawUp??cached.up)<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
-      if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==flowScope()||board.at>stats.at510))board=undefined
-      if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.rawDown??board.down,uploadBytes:board.rawUp??board.up}}
+    if(large){
+      if(big&&hasKey()){
+        scope=flowScope()
+        if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
+        const cached=savedBoard(scope)
+        if(stats&&cached&&cached.kind525===stats.kind525&&cached.id===stats.neId&&cached.at<=stats.at510&&Date.now()-cached.at<7200000&&(scope!==0||cached.at>=stats.at510||(cached.rawDown??cached.down)<=stats.downloadBytes&&(cached.rawUp??cached.up)<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
+        if(board&&(!stats||board.kind525!==stats.kind525||board.id!==stats.neId||board.scope!==flowScope()||board.at>stats.at510))board=undefined
+        if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.rawDown??board.down,uploadBytes:board.rawUp??board.up}}
+      }
+      down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
+      if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
+      const slow=Date.now()-run.begin>3500
+      const syncLight=!!run.handoff546&&run.source!=='下载轻测'&&lightDelivery546()
+      const light=syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
+      const stable=big&&(preset===1||light)
+      if(big&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
+      mode555=stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
+      const single=portrait&&preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
+      assemblingV53(mode555+(portrait?(single?' · 分色':' · 双行'):''))
+      if(light&&preset!==1)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
+      boardAt=board?.at||0
+      pending534=!!(board?.partial||board?.retryMissing)
+      coverage=resultTimes(report)
+      const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest,
+        aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections}
+      const view=portrait?portraitView534(props,board,stats?.at510||stamp,single):<Radar {...props}/>
+      // One local catch-up only. Never start another request or present twice.
+      if(!pass&&original){
+        const pending=portrait&&stats?.at510&&(!board||board.at<stats.at510||board.partial||board.retryMissing)
+        const arrived=pending?savedBoard(scope):null
+        aligned=latest502(run,original,true)
+        if(aligned!==original){board=undefined;continue}
+        if(arrived&&arrived.scope===scope&&arrived.id===stats.neId&&arrived.kind525===stats.kind525&&
+           arrived.at===stats.at510&&arrived.at<=Date.now()&&Date.now()-arrived.at<7200000&&
+           !arrived.drift&&!arrived.partial&&!arrived.retryMissing){board=arrived;continue}
+      }
+      await present(view,true)
+      return
     }
-    down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
-    if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
-    const slow=Date.now()-run.begin>3500
-    const syncLight=!!run.handoff546&&run.source!=='下载轻测'&&lightDelivery546()
-    const light=syncLight||big&&(preset===1||run.staleTap||slow||!run.tapAt&&(run.interrupted||run.cold&&!recovery))
-    const stable=big&&(preset===1||light)
-    if(big&&(fastFirst||run.staleTap)&&preset===0)firstDeadline=Math.min(firstDeadline,Date.now()+120000)
-    mode555=stable?'稳定':light?'轻量':run.handoff546?'维护直读':'标准'
-    const single=portrait&&preset!==1&&flowParameter!=='classic'&&(flowParameter==='summary'||!classic561())
-    assemblingV53(mode555+(portrait?(single?' · 分色':' · 双行'):''))
-    if(light&&preset!==1)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
-    boardAt=board?.at||0
-    pending534=!!(board?.partial||board?.retryMissing)
-    coverage=resultTimes(report)
-    const props={...headerState,instanceCode:!portrait&&code528?slot+' '+code528:undefined,frame532:run.begin,manual:!!run.tapAt,light,stable,slot,uptime,startedAt,portrait,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest,
-      aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),count:pick(stats,'count')??session?.connections}
-    if(portrait){
-      await submitPortrait528(props,board,stats?.at510||stamp,single)
-    }else await present(<Radar {...props}/>,true)
+    mode555=small?'小号':'中号'
+    assemblingV53(mode555)
+    const header = <PanelHeader {...headerState} slot={slot} instanceCode={code528?slot+' '+code528:undefined} frame532={run.begin} manual={!!run.tapAt} startedAt={startedAt} uptime={uptime} small={small} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
+    const groupCell=needsGroup?<Link url={setupURL} frame={compactColumn}><Cell icon="gearshape" label="测速组" value={rows?'选择 ›':'待连接'} color={BLUE}/></Link>:<Cell icon="globe" label="测速组" value={exit} color={GREEN} />
+    const delayCell=needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" color={T2}/>:tapControl('latency',()=>(<Button buttonStyle="plain" frame={compactColumn} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="测延迟 ›" value={delay} color={delayTint} /></Button>),()=>(<Cell icon="bolt.fill" label="测延迟 ›" value={delay} color={delayTint} />))
+    const mediumRows=()=>{
+      const display={family:family471,slot,stamp,frame:run.begin}
+      const hint=lightHint549(family471,slot,downTest)||''
+      const speed=mediumDownload558(downTest,hint)
+      const ipSample=mediumIP558(original)
+      ipSample560=ipSample?.ip&&!ipSample.cached?Number(ipSample.ipWhen)||0:0
+      if(ipSample?.ipChecked){
+        if(!coverage.length)coverage=resultTimes(report)
+        coverage[12]=ipSample.ipChecked
+      }
+      const purity=mediumPurity558(ipSample)
+      const speedCell=()=><Cell icon="arrow.down.circle.fill" label={speed.label||'下载轻测 ›'} value={speed.value}
+        color={BLUE} valueColor={speed.color}/>
+      const ipCell=()=><Cell icon="shield.lefthalf.filled" label="IP 纯净度 ›" value={purity.value} color={theme500.purple} valueColor={purity.color}/>
+      const statsRow=statistics558({aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),
+        count:pick(stats,'count')??session?.connections,active,memRatio},compact558.strip)
+      const network=<HStack spacing={compact558.narrow?4:6}>
+        {groupCell}
+        {delayCell}
+        {needsGroup?<Cell icon="arrow.down.circle.fill" label="下载轻测" value="—" color={T2} valueColor={T2}/>: tapControl('download',()=><Button buttonStyle="plain" frame={compactColumn} intent={DownloadIntent(display)}>{speedCell()}</Button>,speedCell)}
+        {tapControl('ip',()=><Button buttonStyle="plain" frame={compactColumn} intent={IPRefreshIntent(display)}>{ipCell()}</Button>,ipCell)}
+      </HStack>
+      return <VStack spacing={compact558.gap} padding={{vertical:compact558.edge,horizontal:compact558.narrow?10:12}}
+        frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
+        {header}{statsRow}{network}{iconRow}
+      </VStack>
+    }
+    const service = (index:number, group: string, symbol: string, color: any, file?: string) => (
+      <Cell platform icon={symbol} label={group} color={color} file={file} value={selected(index)}/>
+    )
+    const ai = service(0,'ChatGPT','sparkles',BLUE,'6448311069.jpg')
+    const yt = service(1,'YouTube','play.fill',RED,'544007664.jpg')
+    const iconRow = !small&&<HStack spacing={compact558.narrow?4:6}>{ai}{yt}{service(2,'Disney+','play.fill',BLUE,'1446075923.jpg')}{service(3,'DeepSeek','globe',GREEN,'6737597349.jpg')}</HStack>
+    const view = small ? (
+      <VStack spacing={tight?3:5} padding={{horizontal:tight?6:9,vertical:tight?5:8}} widgetURL={setupURL} frame={{maxWidth:'infinity', maxHeight:'infinity'}}>
+        {header}
+        <HStack spacing={5}>
+          {groupCell}
+          {delayCell}
+        </HStack>
+        <HStack spacing={5}>{ai}{yt}</HStack>
+      </VStack>
+    ) : mediumRows()
+    await present(view,true)
     return
   }
-  mode555=small?'小号':'中号'
-  assemblingV53(mode555)
-  const header = <PanelHeader {...headerState} slot={slot} instanceCode={code528?slot+' '+code528:undefined} frame532={run.begin} manual={!!run.tapAt} startedAt={startedAt} uptime={uptime} small={small} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
-  const mediumRows=()=>{
-    const display={family:family471,slot,stamp,frame:run.begin}
-    const hint=lightHint549(family471,slot,downTest)||''
-    const speed=mediumDownload558(downTest,hint)
-    const ipSample=mediumIP558(original)
-    ipSample560=ipSample?.ip&&!ipSample.cached?Number(ipSample.ipWhen)||0:0
-    if(ipSample?.ipChecked){
-      if(!coverage.length)coverage=resultTimes(report)
-      coverage[12]=ipSample.ipChecked
-    }
-    const purity=mediumPurity558(ipSample)
-    const speedCell=()=><Cell icon="arrow.down.circle.fill" label={speed.label||'下载轻测 ›'} value={speed.value}
-      color={BLUE} valueColor={speed.color} fontSize={10.5}/>
-    const ipCell=()=><Cell icon="shield.lefthalf.filled" label="IP 纯净度 ›" value={purity.value} color={theme500.purple} valueColor={purity.color}/>
-    const statsRow=statistics558({aggregate,connected,download:bytesDown(),upload:bytesUp(),memory:fmtBytes(memUsed),
-      count:pick(stats,'count')??session?.connections,active,memRatio},compact558.strip)
-    const network=<HStack spacing={compact558.narrow?4:6}>
-      {needsGroup?<Link url={setupURL} frame={compactColumn}><Cell icon="gearshape" label="测速组" value={rows?'选择 ›':'待连接'} fontSize={11} color={BLUE}/></Link>:<Cell icon="globe" label="测速组" value={exit} fontSize={11} color={GREEN} />}
-      {needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" fontSize={11} color={T2}/>:tapControl('latency',()=>(<Button buttonStyle="plain" frame={compactColumn} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="测延迟 ›" value={delay} fontSize={11} color={delayTint} /></Button>),()=>(<Cell icon="bolt.fill" label="测延迟 ›" value={delay} fontSize={11} color={delayTint} />))}
-      {needsGroup?<Cell icon="arrow.down.circle.fill" label="下载轻测" value="—" color={T2} valueColor={T2}/>: tapControl('download',()=><Button buttonStyle="plain" frame={compactColumn} intent={DownloadIntent(display)}>{speedCell()}</Button>,speedCell)}
-      {tapControl('ip',()=><Button buttonStyle="plain" frame={compactColumn} intent={IPRefreshIntent(display)}>{ipCell()}</Button>,ipCell)}
-    </HStack>
-    return <VStack spacing={compact558.gap} padding={{vertical:compact558.edge,horizontal:compact558.narrow?10:12}}
-      frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      {header}{statsRow}{network}{iconRow}
-    </VStack>
-  }
-  const service = (index:number, group: string, symbol: string, color: any, file?: string) => (
-    <Cell platform icon={symbol} label={group} color={color} file={file} value={selected(index)}/>
-  )
-  const ai = service(0,'ChatGPT','sparkles',BLUE,'6448311069.jpg')
-  const yt = service(1,'YouTube','play.fill',RED,'544007664.jpg')
-  const iconRow = <HStack spacing={compact558.narrow?4:6}>{ai}{yt}{service(2,'Disney+','play.fill',BLUE,'1446075923.jpg')}{service(3,'DeepSeek','globe',GREEN,'6737597349.jpg')}</HStack>
-  const view = small ? (
-    <VStack spacing={tight?3:5} padding={{horizontal:tight?6:9,vertical:tight?5:8}} widgetURL={setupURL} frame={{maxWidth:'infinity', maxHeight:'infinity'}}>
-      {header}
-      <HStack spacing={5}>
-        {needsGroup?<Link url={setupURL} frame={compactColumn}><Cell icon="gearshape" label="测速组" value={rows?'选择 ›':'待连接'} fontSize={11} color={BLUE}/></Link>:<Cell icon="globe" label="测速组" value={exit} fontSize={11} color={GREEN}/>}
-        {needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" fontSize={11} color={T2}/>:tapControl('latency',()=>(<Button buttonStyle="plain" frame={compactColumn} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="测延迟 ›" value={delay} fontSize={11} color={delayTint}/></Button>),()=>(<Cell icon="bolt.fill" label="测延迟 ›" value={delay} fontSize={11} color={delayTint}/>))}
-      </HStack>
-      <HStack spacing={5}>{ai}{yt}</HStack>
-    </VStack>
-  ) : mediumRows()
-  await present(view,true)
 }
 void main().catch(async()=>{
   if(!supported||testing)return
@@ -376,14 +390,14 @@ void main().catch(async()=>{
   try{
     const date=Date.now()+300000
     markWidget(run,'已提交',{preparedOnly:true,date,fallback:true})
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.3</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.3.4</Text><Text font={12} foregroundStyle="#CE5246">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     try{receipt532(run)}catch{}
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
 
 // The portrait branch constructs the node chart separately. Keep the shared metrics
 // and platform sections even if one traffic record cannot be displayed.
-async function submitPortrait528(props:any,board:any,stamp:number,single:boolean){
+function portraitView534(props:any,board:any,stamp:number,single:boolean){
  const available=Math.max(100,w528-40)
  const room=Math.max(0,h528-332)
  let chart
@@ -398,8 +412,7 @@ async function submitPortrait528(props:any,board:any,stamp:number,single:boolean
    chart=controlMode()===3?<Text font={10}>排行暂不可用</Text>:<Link url={props.setupURL}><Text font={11}>{tagged?slot+' '+code528+' · ':''}节点流量 · 排行显示异常，查看明细 ›</Text></Link>
    chartInfo={rows:0,segments:0,ms:0,error:true}
  }
- const view=Radar({...props,chart,height528:h528,mark:tagged?slot+' '+code528:''})
- await present(view,true)
+ return Radar({...props,chart,height528:h528,mark:tagged?slot+' '+code528:''})
 }
 function NodePanel({board,stamp,stable,available,layout}:{stable:boolean,board:any,stamp:number,available:number,layout:ReturnType<typeof flowLayout>}){
  const {card,blue,purple,muted,ink}=theme500
@@ -409,12 +422,13 @@ function NodePanel({board,stamp,stable,available,layout}:{stable:boolean,board:a
  const simple=layout.single&&shown.length>0
  const time=board?new Date(board.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:run.tapAt?'2-digit':undefined}):''
  const details=Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'traffic',scope:String(board?.scope??flowScope())})
+ const rangeLabel=()=><HStack spacing={2} padding={{horizontal:5,vertical:4}} background={<Capsule fill={theme500.tile}/>}><Text font={8} lineLimit={1} minScaleFactor={0.75} fontWeight="semibold" foregroundStyle={blue}>{ranges[board?.scope??flowScope()]}</Text>{controlMode()===3?null:<Image systemName="arrow.left.arrow.right" font={8} foregroundStyle={blue}/>}</HStack>
  const header=<HStack spacing={3}>
-   {controlMode()===3?<Text font={10} foregroundStyle={ink}>{tagged?'节点流量 '+slot+' '+code528:'节点流量'}</Text>:<Link url={details}><HStack spacing={2}>
+   {controlMode()===3?<Text font={10.5} fontWeight="bold" foregroundStyle={ink}>{tagged?'节点流量 '+slot+' '+code528:'节点流量'}</Text>:<Link url={details}><HStack spacing={2}>
     <Image systemName="chart.bar.fill" foregroundStyle={blue} font={10}/>
     <Text font={10.5} fontWeight="bold" lineLimit={1} minScaleFactor={0.75} foregroundStyle={ink}>{!tagged?'节点流量 ›':'节点流量 '+slot+' '+code528+' ›'}</Text>
    </HStack></Link>}
-   {tapControl('range',()=>(<Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}><HStack spacing={2} padding={{horizontal:5,vertical:4}} background={<Capsule fill={theme500.tile}/>}><Text font={8} lineLimit={1} minScaleFactor={0.75} fontWeight="semibold" foregroundStyle={blue}>{ranges[board?.scope??flowScope()]}</Text>{controlMode()===3?null:<Image systemName="arrow.left.arrow.right" font={8} foregroundStyle={blue}/>}</HStack></Button>),()=>(<HStack spacing={2} padding={{horizontal:5,vertical:4}} background={<Capsule fill={theme500.tile}/>}><Text font={8} lineLimit={1} minScaleFactor={0.75} fontWeight="semibold" foregroundStyle={blue}>{ranges[board?.scope??flowScope()]}</Text>{controlMode()===3?null:<Image systemName="arrow.left.arrow.right" font={8} foregroundStyle={blue}/>}</HStack>))}
+   {tapControl('range',()=>(<Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}>{rangeLabel()}</Button>),rangeLabel)}
    <Spacer minLength={0}/>
    {!simple&&state?<Text font={8} lineLimit={1} minScaleFactor={0.65} foregroundStyle={state==='独立采样'?blue:state.includes('历史')?RED:state.endsWith('分钟前')?muted:theme500.amber}>{state}</Text>:null}
    <Text font={8} lineLimit={1} minScaleFactor={0.65} foregroundStyle={muted}>{board?time+(simple?' ·':(compact||tagged||!!run.tapAt)&&state?'':' · '+flowBytes(board.total)):'暂无'}</Text>
@@ -511,10 +525,10 @@ function summaryPanel(layout:ReturnType<typeof flowLayout>,available:number,boar
     const warn=x.kind==='review'||x.kind==='residual'&&x.down+x.up>=board.total*.05
     return <HStack key={String(i)} spacing={gutter} frame={{minHeight:leading}}>
       <Capsule frame={{width:dot,height:dot}} fill={colors[i]}/>
-      <Text font={x.font} minScaleFactor={0.8} fontWeight={x.kind?'medium':'semibold'} foregroundStyle={warn?amber:x.kind?muted:ink} frame={{maxWidth:'infinity',alignment:'leading'}}>{x.name}</Text>
+      <Text font={x.font} fontWeight={x.kind?'medium':'semibold'} foregroundStyle={warn?amber:x.kind?muted:ink} frame={{maxWidth:'infinity',alignment:'leading'}}>{x.name}</Text>
       <Text font={fs} monospacedDigit lineLimit={1} minScaleFactor={0.7} fontWeight="medium" foregroundStyle={x.kind?muted:ink} frame={{width:share,alignment:'trailing'}}>{pct[i]}</Text>
-      <Text font={fs} monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={blue} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.down)}</Text>
-      <Text font={fs} monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={purple} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.up)}</Text>
+      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={blue} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.down)}</Text>
+      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={purple} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.up)}</Text>
     </HStack>
   }).flatMap((row,i)=>i===first&&i>0?[<Capsule key="subtotal" fill={line} frame={{height:0.5}}/>,row]:[row])}
  </VStack>

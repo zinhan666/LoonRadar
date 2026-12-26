@@ -504,13 +504,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['5.3.0','5.3.3']){
- const t=v==='5.3.0'?10:5
+for(const v of ['5.3.1','5.3.4']){
+ const t=v==='5.3.1'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
-put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.3.3',fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v5\.3\.3  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v5\.3\.0  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.3.4',fast:i===4,at:now-t*minute})))
+assert.match(api.compareIntervals(),/v5\.3\.4  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v5\.3\.1  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -536,8 +536,8 @@ console.log('PASS comparison, IP overdue, peer race, rejected reload, AI short w
 assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
-assert.doesNotMatch(api.compareIntervals(),/v5\.3\.0 /)
-assert.doesNotMatch(api.compareIntervals(true),/v5\.3\.3 /)
+assert.doesNotMatch(api.compareIntervals(),/v5\.3\.1 /)
+assert.doesNotMatch(api.compareIntervals(true),/v5\.3\.4 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -574,7 +574,7 @@ for(const size of ['小','中','大','竖屏']){
   put('diag452'+size,{mcp:'正常',basic:now-age*minute})
   assert.equal(api.schedule(w).date-now,Math.max(10,15-age)*minute)
  }
- put('regularLog474.points.5.3.0.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
+ put('regularLog474.points.5.3.1.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,5)
 put('autoSites5300.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
@@ -611,6 +611,16 @@ for(const [v,t] of [[1,''],[10,'微量未归属'],[100,'部分'],[500,'待复核
  assert.equal(api.residualLabel({rows:[{kind:'residual',down:0,up:v}],total:10000}),t)
 }
 console.log('PASS exact names, shared prefixes, compact totals, rounding and residual thresholds')
+{
+ const rows=Array.from({length:12},(_,i)=>({name:'Demo '+i,down:80,up:2}))
+ rows.push({kind:'residual',name:'未归属',down:16,up:0})
+ const capped={rows,total:1000,down:976,up:24,miss:1,retryMissing:0,reasons:['超出12节点上限']}
+ const bar=patch=>api.flowLayout({...capped,...patch},331,267,true,true).distribution
+ assert.equal(bar({}).length,7)
+ assert(Math.abs(bar({}).reduce((n,x)=>n+x,0)-1)<1e-10)
+ for(const patch of [{partial:true},{drift:true},{retryMissing:1},{reasons:[]},{unverifiedDirect:true},{down:975,up:25}])assert.equal(bar(patch).length,0)
+ console.log('PASS reconciled capped ranking and uncertain counter guards')
+}
 vault.clear()
 const long='节点  原始前缀 '.repeat(18)+' ×3 🇭🇰'
 const longBoard={...sample,id:1,scope:0,at:now,rows:[{name:long,down:10,up:0},...sample.rows],total:1010}
@@ -1120,7 +1130,7 @@ for(const [scope,stale] of [[0,true],[1,false],[2,false],[undefined,false]]){
 }
 console.log('PASS stale ranking limited to same instance and visible scope')
 vault.clear()
-put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.3.0',normal:true,begin:now-m*minute,end:now-m*minute})))
+put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.3.1',normal:true,begin:now-m*minute,end:now-m*minute})))
 assert.equal(api.journalV53('竖屏.p1').length,0)
 console.log('PASS portrait summary isolates releases')
 vault.clear()

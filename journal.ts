@@ -89,7 +89,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
   }else if(stage==='实例组装'){
     x.build=now;x.basic=i.basic||0;x.sample=i.sample||0;x.stat=i.stat||0
     x.kind=i.kind==='all'||i.kind==='regular'?i.kind:undefined;x.board=i.board||0;x.split=i.split||undefined
-    x.reuse=i.reuse||x.reuse;x.aligned=x.basic!==x.readAt||undefined
+    x.reuse=i.reuse||x.reuse;x.aligned=i.rebuilt||x.basic!==x.readAt||undefined
     x.ip=i.ip||undefined;x.speed=i.speed||undefined;x.latency=i.latency||undefined
     x.layout=i.layout;x.platform=i.platform||undefined;x.pending=i.pending||undefined
   }else if(stage==='已提交'){

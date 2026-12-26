@@ -1,7 +1,7 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='5.3.3'
+export const radarVersion='5.3.4'
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
 
@@ -14,37 +14,41 @@ export const epoch525=()=>choice525()?.epoch||'initial'
 
 // Keep both wake writes atomic at the record level. Older installations
 // can still read their own object history. Never compact unknown rows.
-const wakeKey=(key:string)=>'manual451.wake533.'+key.slice(7)
+const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
 
-function packWake(w:any){
- if(w?.version!==radarVersion||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
+function packWake(w:any,anchor:number){
+ if((w?.version!==radarVersion&&w?.version!=='5.3.3')||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
  const flags=(w.fast?1:0)|(w.peer?2:0)|(w.auto535?4:0)|(w.returned?8:0)|
    (w.snapshot?16:0)|(w.direct562?32:0)|(w.skip?64:0)
- return [w.at,w.targetAt||0,flags,w.tag.slice(String(w.at).length+1)]
+ const tuple=[w.at-anchor,w.targetAt?w.targetAt-w.at:null,flags,w.tag.slice(String(w.at).length+1)]
+ if(w.version!==radarVersion)tuple.push(w.version)
+ return tuple
 }
 
-function unpackWake(w:any,version:string){
+function unpackWake(w:any,version:string,anchor?:number){
  if(!Array.isArray(w))return w
- const [at,targetAt,f,suffix]=w
- return {version,at,tag:at+'-'+suffix,targetAt:targetAt||undefined,
+ const [offset,delta,f,suffix,origin]=w
+ const at=(anchor??0)+offset,targetAt=anchor==null?delta:delta==null?undefined:at+delta
+ return {version:origin||version,at,tag:at+'-'+suffix,targetAt:targetAt||undefined,
    fast:!!(f&1),peer:!!(f&2),auto535:!!(f&4),returned:!!(f&8),
    snapshot:!!(f&16),direct562:!!(f&32),skip:!!(f&64)}
 }
 
 export const get=(key:string)=>{
  if(key.startsWith('wake500')){
-   const log=raw525(wakeKey(key))
+   const log=raw525(wakeKey(key))??raw525(wakeKey(key,true))
    return typeof log?.version==='string'&&Array.isArray(log.rows)
-     ?log.rows.map((w:any)=>unpackWake(w,log.version)):raw525(key)
+     ?log.rows.map((w:any)=>unpackWake(w,log.version,log.anchor)):raw525(key)
  }
  if(!scoped525(key))return raw525(key)
  const x=raw525('requests525.'+key)
- return x?.epoch===epoch525()?x.value:null
+ return x&&x.epoch===epoch525()?x.value:null
 }
 
 export const put=(key:string,v:any)=>{
  if(key.startsWith('wake500')&&Array.isArray(v)){
-   vault.set(storage504(wakeKey(key)),JSON.stringify({version:radarVersion,rows:v.map(packWake)}))
+   const anchor=v[0]?.at||0
+   vault.set(storage504(wakeKey(key)),JSON.stringify({version:radarVersion,anchor,rows:v.map(w=>packWake(w,anchor))}))
    return
  }
  const scoped=scoped525(key)

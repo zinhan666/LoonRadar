@@ -20,11 +20,12 @@
 
 </details>
 
-## v5.3.3 更新
+## v5.3.4 更新
 
-- **大号和竖屏超大号**　修复启动中断、同尺寸实例交替更新时可能重复查询的问题。按实例保留补测计划，避免另一个组件刷新后推迟原定的复查时间。
-- **后台开销**　拆分 checks.ts，减少平台缓存的重复读取，压缩启动记录。保留提交前的数据复核和按实例追踪。提交返回后仍需在桌面核对画面码。
-- **兼容性**　保留四种尺寸、原生按钮、脚本名称和维护快捷指令。节点流量默认扣除 DIRECT，顶部累计不变。竖屏默认使用分色总条，参数 `classic` 可切换为双行。
+- **竖屏节点流量**　修复超过 12 个节点时，流量合计已核对但分色总条仍消失的问题。统计有变化或需要复核时仍保留提示，默认不计 DIRECT。
+- **四尺寸排版**　统一主标题和分区标题的字号、字重，对齐服务卡片的图标、名称、状态与底栏文字。长节点名优先换行，保留双行兼容模式。
+- **后台刷新**　大号和竖屏在组装后复核共享快照，竖屏同时检查迟到的排行。发现更新时最多在本地重组一次，减少旧数据提交。精简重复布局与启动记录。
+- **刷新诊断**　同一实例的旧数据较晚返回时增加提示。提交返回后仍需核对桌面画面码。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -89,7 +90,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.3.3 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.3) · [导入指定版 v5.3.3](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.3%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.3](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.3/LoonRadar-Share.scripting)
+- [v5.3.4 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.3.4) · [导入指定版 v5.3.4](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.3.4%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.3.4](https://github.com/zinhan666/LoonRadar/releases/download/v5.3.4/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>

@@ -9,7 +9,12 @@ import { basic, peer521 } from './snapshots'
 import { beforeReset, claim526, epoch525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, release526, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
 import { flowScope, previousBase, savedBoard, widgetBoard526 } from './traffic'
 
-export function latest502(run:Run,b:any){
+export function latest502(run:Run,b:any,final=false){
+  if(final&&b?.complete&&b.stats&&(!b.stats.epoch525||b.stats.epoch525===epoch525())){
+    const fresh=get('basic451')
+    if(fresh?.when===b.when&&fresh?.started===b.started&&fresh?.stats?.neId===b.stats.neId&&
+       !beforeReset(b.started)&&!hidden521(b.stats.at510??b.started)&&!(get('partial520')?.at>b.started))return b
+  }
   const n=previousBase()
   if(b?.stats?.epoch525&&b.stats.epoch525!==epoch525()){
     markWidget(run,'统计来源已切换',{basic:0,cacheAt:0,mcp:'部分成功'})
@@ -311,7 +316,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     log526(run,protected531?'同一快照重新显示，不重复联网':afterPart559?'分项后直读 · 使用恢复后的完整快照':sync558?'协同快照直读 · 不重复联网':catchup555?'落后尺寸直读 · 本轮不等待联网':'维护同步 · 使用共享快照，保留独立复查')
     return {...old,complete:true,reused:true,fresh:true,report:data,quick:true,afterPart559,sync558,catchup555,paths:routes?.paths}
   }
-  // v5.3.3: pure-render only when shared snapshot is real, fresh (<=15m covering target or <=2m grace), has routes, and no local backlog requires self-collection.
+  // v5.3.4: pure-render only when shared snapshot is real, fresh (<=15m covering target or <=2m grace), has routes, and no local backlog requires self-collection.
   const target539=Number((run as any).targetAt)||0
   const covered539=target539>0&&!!old&&old.when>=target539&&recent(old.when,900000)
   const grace539=!!old&&recent(old.when,120000)&&(!target539||target539<=old.when||target539>run.begin)

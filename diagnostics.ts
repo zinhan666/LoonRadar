@@ -225,7 +225,7 @@ function instanceLineV53(x:any,seen:any){
  if(x.target)segments.push('上轮目标 '+t(x.target))
  if(x.target&&x.at>x.target+60000)segments.push('超过上轮目标 '+Math.floor((x.at-x.target)/60000)+' 分钟启动')
  if(x.tap)segments.push('点击登记 '+t(x.tap))
- if(x.stale531)segments.push((x.stale531.board?'排行':'顶部')+'按钮来自旧画面 '+t(x.stale531.from)+' · 此前更晚的提交 '+t(x.stale531.to))
+ if(x.stale531)segments.push((x.stale531.board?'排行':'顶部')+'按钮来自旧画面 '+t(x.stale531.from)+' · 此前更晚的提交登记 '+t(x.stale531.to))
  if(x.protected531)segments.push('本次优先显示，暂停追加全局重载')
  if(x.read)segments.push('读 '+t(x.read)+(x.readEnd?' → '+t(x.readEnd)+' · '+(x.readEnd-x.read)+' ms':''))
  if(x.readEnd)segments.push((x.origin||'无来源')+' · '+(x.reuse?'复用':'本轮读取')+' · 首读完整快照 '+t(x.readAt))
@@ -244,6 +244,20 @@ function instanceLineV53(x:any,seen:any){
  return segments.join('\n')
 }
 
+function displayEvidence534(k:string,history:any[],seen:any[]){
+ const notes:string[]=[]
+ const cards=history.filter(x=>x.post&&x.end&&x.card&&x.basic&&!x.fallback&&!x.failed&&!x.chart?.error)
+ const newer=(a:any,b:any)=>a.kind===b.kind&&(a.basic>b.basic||
+   a.basic===b.basic&&a.board&&b.board&&a.board>b.board&&a.chart?.scope!=null&&a.chart.scope===b.chart?.scope)
+ const describe=(x:any)=>(x.code||'未标码')+'（快照 '+timeV53(x.basic)+(x.board?'，排行 '+timeV53(x.board):'')+'）'
+ const late=cards.find(x=>cards.some(y=>y.end<x.end&&y.end>=x.at&&newer(y,x)))
+ if(late)notes.push(k+' · 并发提交中旧数据较晚返回 '+describe(late)+'，请核对桌面，无法确认换图顺序。')
+ const viewed=seen.length&&history.find(x=>x.id===seen[0].id&&x.post&&x.card&&x.basic&&!x.fallback&&!x.failed)
+ const next=viewed&&cards.find(x=>x.end<=seen[0].at&&newer(x,viewed))
+ if(next)notes.push(k+' · 人工记录为旧画面 '+describe(viewed)+'，确认前已有较新提交 '+describe(next)+'。请核对实际观察时间。')
+ return notes
+}
+
 export function instanceReportV53(key='',batch=''){
  try{
   const all=journalV53('batch')
@@ -251,7 +265,7 @@ export function instanceReportV53(key='',batch=''){
   if(batch&&!b)return '所选批次已过期或被替换，请重选'
   const order=validKeyV53(key)?[key]:optionsV53()
   const ticket=batch?null:versioned('manual451.reshow531')
-  const lines=['Loon Radar 5.3.3 · 最近 48 小时有限记录',batchLineV53(b)]
+  const lines=['Loon Radar 5.3.4 · 最近 48 小时有限记录',batchLineV53(b)]
   if(!key&&b?.registered)for(const k of sizes501)if(!order.some(s=>s.startsWith(k+'.')))lines.push(k+' · 保留记录中未见实例')
   if(!order.length)lines.push('尚无实例启动记录')
   for(const k of order){
@@ -261,9 +275,7 @@ export function instanceReportV53(key='',batch=''){
      const last=Math.max(0,...history.map(x=>x.card&&!x.failed&&!x.fallback&&x.post||0))
      const gap=Math.floor((Date.now()-last)/60000)
      if(last&&gap>=30)lines.push(k+' · 距上次正式卡片提交登记 '+gap+' 分钟，需核对桌面')
-     const viewed=seen.length&&history.find(x=>x.id===seen[0].id)
-     const newer=viewed&&history.find(x=>x.post&&x.card&&!x.fallback&&!x.failed&&x.end&&x.end<=seen[0].at&&x.at>viewed.at&&x.basic>viewed.basic)
-     if(newer)lines.push(k+' · 人工记录为旧画面 '+viewed.code+'（快照 '+timeV53(viewed.basic)+'），确认前已有较新提交 '+(newer.code||'未标码')+'（快照 '+timeV53(newer.basic)+'）。请核对实际观察时间。')
+     lines.push(...displayEvidence534(k,history,seen))
      if(ticket?.id&&ticket.key===k&&recent(ticket.when,48*hour)){
        const matched=history.find(x=>x.replay531===ticket.id)
        lines.push(k+' · 手动重提 '+timeV53(ticket.when)+' · '+(ticket.failed?'请求异常':matched?statusV53(matched):'未见匹配启动')+' · 仍需核对桌面')
@@ -409,7 +421,7 @@ export function cooperation526(){
 }
 
 export function compareIntervals(previous=false){
- const versions=previous?['5.3.2','5.3.1','5.3.0']:[radarVersion,'5.3.2','5.3.1']
+ const versions=previous?['5.3.3','5.3.2','5.3.1']:[radarVersion,'5.3.3','5.3.2']
  const fmt=(ms:number)=>(ms/60000).toFixed(1)
  const describe=(ts:number[])=>{
    const points=Array.from(new Set(ts)).sort((a,b)=>b-a)

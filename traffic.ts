@@ -5,14 +5,14 @@ import { beforeReset, claim526, epoch525, fault520, full525, get, hidden521, hid
 
 export function previousBase(){
   const b=get('basic451')
-  if(hidden521(b?.started??b?.when??0))return null
+  if(!b||hidden521(b.started??b.when??0))return null
   const current=get('part520.st')
   if(current?.at>b?.started&&current.tunnel&&b?.st?.startedAt&&(current.tunnel!==b.st.startedAt||current.scope!==scopeKey(b.st)))return null
   if(!recent(b?.when,2*hour)||beforeReset(b.started??b.when)||!Array.isArray(b.rows)||
      b.started>b.when||b.stats?.epoch525&&b.stats.epoch525!==epoch525()||
      b.stats?.epoch525&&b.stats.at510&&b.started&&b.stats.at510!==b.started)return null
   // A board can amend bytes only at the exact same, already authorized cutoff.
-  const t=b.stats?.at510===b.started&&b.stats?.neId!=null?(get('nodeBoard510v5.0')||rawBoardV53(0)):null
+  const t=b.stats?.at510===b.started&&b.stats?.neId!=null?(get('nodeBoard510v5.0')||rawBoardV53(0,true)):null
   const verified=t&&t.scope===0&&Array.isArray(t.rows)&&t.at===b.started&&t.kind525===b.stats?.kind525&&
     !t.partial&&!t.drift&&t.id===b.stats.neId&&Number.isSafeInteger(t.down)&&Number.isSafeInteger(t.up)&&t.down>=0&&t.up>=0
   if(verified)return {...b,stats:{...b.stats,downloadBytes:t.down,uploadBytes:t.up}}
@@ -71,14 +71,15 @@ function visibleBoardV53(b:Board|undefined):Board|undefined{
 }
 export function savedBoard(scope=flowScope()){return visibleBoardV53(rawBoardV53(scope))}
 
-function rawBoardV53(scope=flowScope()){
- const current=get('nodeBoard510v5.'+scope)
+function rawBoardV53(scope=flowScope(),legacyOnly=false){
+ const current=legacyOnly?null:get('nodeBoard510v5.'+scope)
  const old=current?null:get('nodeBoard510v4.'+scope)
  // Only recover old rows whose identity cannot be confused with legacy summary labels.
  const b=(current||(Array.isArray(old?.rows)&&old.rows.every((r:FlowRow)=>r.name!=='待复核'&&r.name!=='其他 / 未归属')?old:undefined)) as Board|undefined
+ if(!b)return
  const part=get('part520.stats'),latest=part?.value
- if(b&&latest?.kind525&&b.kind525!==latest.kind525)return
- return b&&!hiddenByGate562(b.at,part)&&!beforeReset(b.at)&&b.scope===scope&&recent(b.at,7200000)&&Array.isArray(b.rows)&&(scope!==1||b.from===rangeFrom(1,Date.now()))?b:undefined
+ if(latest?.kind525&&b.kind525!==latest.kind525)return
+ return !hiddenByGate562(b.at,part)&&!beforeReset(b.at)&&b.scope===scope&&recent(b.at,7200000)&&Array.isArray(b.rows)&&(scope!==1||b.from===rangeFrom(1,Date.now()))?b:undefined
 }
 
 export function flowBytes(n:number){
@@ -286,14 +287,15 @@ export function flowLayout(board:Board|undefined,width:number,room:number,allowB
  const barHeight=compact?7:10
  const columns={amount,share,gutter,dot,leading,space,barHeight}
  const budget=Math.max(24,room-(single?(compact?56:63)+space*3:compact?44:52))
- const size=compact?9:10,unit=single?leading+space:compact?23:26
+ const size=compact?9:single?9.5:10,unit=single?leading+space:compact?23:26
  const nameWidth=Math.max(32,single?width-amount*2-share-4*gutter-dot-3:width-5)
  function fit(r:FlowRow,rank=99){
    const widthOf=(text:string)=>Array.from(text).reduce((a,c)=>a+(/[il1.,: |]/.test(c)?.42:/[a-z0-9-]/.test(c)?.68:/[A-Z]/.test(c)?.87:1.12),0)
    const widths=r.name.split(/\r\n|[\n\r]/).map(widthOf)
    const linesAt=(font:number)=>widths.reduce((n,w)=>n+Math.max(1,Math.ceil(w*font/nameWidth)),0)
+   // Reserve a second line before reducing type for an exceptionally long name.
    let font=size
-   while(font>8&&linesAt(font)>1)font--
+   while(font>8&&linesAt(font)>(rank<2?3:2))font--
    // Never trade a node identifier for the optional row total.
    const showTotal=!single&&width>=230&&widths.length===1&&widths[0]*font<=nameWidth-67
    return {...r,font,lines:linesAt(font),rank,showTotal}
@@ -320,21 +322,26 @@ export function flowLayout(board:Board|undefined,width:number,room:number,allowB
  const scale=Math.max(1,...shown.map(sum))
  const amounts=shown.map(sum)
  const pct=amounts.map(x=>trafficPercent(x,total))
- if(total>0&&amounts.reduce((a,b)=>a+b,0)===total&&!board?.partial&&!board?.miss&&amounts.every(x=>x/total>=.001&&x/total<.9995)){
+ // A capped list still accounts for the full byte total via its residual.
+ // Require all twelve verified nodes, including a separately deducted DIRECT.
+ const whole=amounts.reduce((a,b)=>a+b,0)===total
+ const covered=!!board&&!board.partial&&!board.drift&&!board.retryMissing&&!board.unverifiedDirect&&
+   (!board.miss||board.retryMissing===0&&board.reasons?.includes('超出12节点上限')&&
+    nodes.length+(board.rawDown!=null?board.directCount||0:0)===12)
+ if(total>0&&whole&&covered&&amounts.every(x=>x/total>=.001&&x/total<.9995)){
    const raw=amounts.map(x=>1000*x/total),parts=raw.map(Math.floor)
    const order=raw.map((x,i)=>({i,frac:x-parts[i]})).sort((a,b)=>b.frac-a.frac||a.i-b.i)
    for(let i=0,left=1000-parts.reduce((a,b)=>a+b,0);i<left;i++)parts[order[i].i]++
    parts.forEach((x,i)=>pct[i]=(x/10).toFixed(1)+'%')
  }
  // Only the classic row meters use the largest row as their denominator.
- const whole=amounts.reduce((a,b)=>a+b,0)===total
  const matched=!!board&&Array.isArray(board.rows)&&board.rows.length===rows.length&&
    board.rows.every(x=>Number.isSafeInteger(x.down)&&x.down>=0&&Number.isSafeInteger(x.up)&&x.up>=0)&&
    (!single&&board.down==null&&board.up==null||
      shown.reduce((a,x)=>a+x.down,0)===board.down&&shown.reduce((a,x)=>a+x.up,0)===board.up)
  const pendingResidual=rows.reduce((n,x)=>n+(x.kind==='residual'?sum(x):0),0)>=total*.05
  const distribution=allowBar&&total>0&&whole&&matched&&!pendingResidual&&amounts.filter(x=>x>0).length>=(single?1:2)&&
-   !board?.partial&&!board?.drift&&!board?.miss&&!board?.retryMissing&&!shown.some(x=>x.kind==='review')&&
+   covered&&!shown.some(x=>x.kind==='review')&&
    (single||budget-used>=10&&width>=240)?amounts.map(x=>x/total):[]
  return {shown,scale,pct,compact,distribution,single,columns,spacious:budget-used>=(distribution.length?10:0)+shown.length*2}
 }
