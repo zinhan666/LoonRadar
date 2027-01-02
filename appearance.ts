@@ -91,6 +91,22 @@ function mix(base:Hex,accent:Hex,amount:number){
   const c=channels(accent)
   return hex(channels(base).map((v,i)=>v+(c[i]-v)*amount))
 }
+// Tint existing opaque surfaces as well as the outer canvas. Keep the status
+// colours independent and preserve the original glacier preset exactly.
+export function palette056(t:Theme35,page=false){
+  const own=page&&!t.linked
+  const first=own?t.page:t.widget,last=(own?t.pageEnd:t.widgetEnd)||first
+  if(first===default35.widget&&first===last)return glacier38
+  const mid=first===last?first:mix(first,last,.5)
+  const fill=(color:Hex,light:number,dark:number)=>({
+    light:mix('#FFFFFF',color,light),dark:mix('#101421',color,dark)
+  })
+  const accent=modeInk35(first)
+  return {...glacier38,exit:fill(first,.12,.17),metrics:fill(mid,.14,.2),
+    card:fill(mid,.065,.105),media:fill(first,.105,.14),ai:fill(last,.08,.115),
+    chip:fill(first,.17,.21),soft:fill(mid,.135,.18),line:fill(mid,.25,.29),
+    track:fill(mid,.32,.31),blue:accent,selected:{light:accent.light,dark:accent.light}}
+}
 export function canvas35(theme:Theme35,page=false,compact=false):DynamicShapeStyle|LinearGradient{
   const own=page&&!theme.linked, first=own?theme.page:theme.widget,last=(own?theme.pageEnd:theme.widgetEnd)||first
   const gradient=(a:Hex,b:Hex):Extract<LinearGradient,{colors:Color[]}>=>({colors:[a,b],startPoint:{x:0,y:0},endPoint:{x:1,y:1}})
@@ -127,4 +143,4 @@ export function modeInk35(hex:Hex){
   return {light,dark}
 }
 let current:Theme35|undefined
-export function appearance35(){return current??(current=readTheme35())}
+export function appearance35(refresh=false){if(refresh||!current)current=readTheme35();return current}

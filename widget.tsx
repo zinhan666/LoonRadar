@@ -1,6 +1,6 @@
 import {appearance35,canvas35,environment35} from './appearance'
 import {lightStandard823} from './storage'
-import {map823,world836} from './radar'
+import {loadWidgetPalette056,map823,world836} from './radar'
 import { checkpoint812 } from './journal'
 import { handledBoard814, history812, alignIP780, expired541, frame, latest502 } from './checks'
 import { lightHint549, markWidget, receipt532, startWidget, wants527 } from './lifecycle'
@@ -19,6 +19,7 @@ import { simulated } from './exit'
 import { success, targets } from './probes'
 import * as Runtime620 from 'scripting'
 import { Link, VStack, HStack, ZStack, Text, Image, LazyHGrid, LazyVGrid, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
+loadWidgetPalette056()
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2}=theme500
 const RED=theme500.red
 function fmtBytes(n?: number): string {

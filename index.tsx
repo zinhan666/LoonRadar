@@ -1,4 +1,4 @@
-import {swatchInk39,glacier38,readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
+import {swatchInk39,palette056,glacier38,readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
 import {ColorPicker,Toggle,type Color} from 'scripting'
 import {map823} from './radar'
 import {lightStandard823,setLightStandard823,readFrame780} from './storage'
@@ -205,6 +205,7 @@ function Setup() {
   const [savedTheme,showTheme]=useState(readTheme35)
   const [draft,setDraft]=useState<Theme35|null>(null)
   const [colorError,explainColor]=useState('')
+  const glacier38=palette056(draft??savedTheme,true)
   const tint=glacier38.blue
   const [reloadMsg,notice]=useState('')
   const pill=(label:string,selected=false)=><Text font={14} fontWeight="semibold" lineLimit={1} minScaleFactor={0.72} frame={wide} foregroundStyle={selected?'#FFFFFF':tint} padding={{vertical:13}} background={<RoundedRectangle cornerRadius={11} fill={selected?glacier38.selected:glacier38.soft}/>}>{label}</Text>
@@ -391,11 +392,11 @@ function Setup() {
           if(!setDirectV53(!includeDirect)){flowStatus('直连选项未保存');return}
           changeDirect(!includeDirect);await requestFrame('节点流量显示')
         })}
-        {flowView(range,false)}
+        {flowView(range,false,false,glacier38)}
         {flowNote?hint(flowNote):null}
         {action('刷新排行',()=>ranking(range))}
         {line(opened==='查看节点明细'?'收起节点明细':'查看节点明细',opened==='查看节点明细'?'⌃':'原名与占比 ﹀',()=>open(opened==='查看节点明细'?'':'查看节点明细'))}
-        {opened==='查看节点明细'?flowView(range,true,true):null}
+        {opened==='查看节点明细'?flowView(range,true,true,glacier38):null}
         {fold('统计范围怎么算？',()=>hint('默认从节点排行和合计中扣除 DIRECT，顶部累计不变。无法准确扣除时只显示已核对节点小计。选择范围会刷新排行。占比按显示合计计算，节点总量为下载与上传之和。默认分色条按列表顺序显示各节点在本范围的流量占比，圆点与色块一一对应。其余节点为折叠合计，未归属为统计差额。总量待核时，若已核对节点小计与列表上下行分别一致，分色条按小计绘制。无法对平时仅保留数字。绿色向下箭头表示下载，橙色向上箭头表示上传。会话流量为上下行合计。排行与基础快照相差超过一分钟可标为独立采样。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，无节点的流量（如部分 DoH）归入统计差额。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
       </VStack>,ranges[range])}
     </VStack>
@@ -592,6 +593,7 @@ function Setup() {
               </Button>)}
           </HStack>)}
           {card('小组件背景',palette('widget'))}
+          {hint('点右上角「完成」保存并请求刷新桌面。返回会放弃修改。地图深浅色可单独设置。')}
           {card('设置页背景',<VStack alignment="leading" spacing={10}>
             <Toggle title="跟随小组件" value={theme.linked} onChanged={linked=>update({linked})}/>
             {!theme.linked?palette('page'):null}
@@ -604,7 +606,6 @@ function Setup() {
           <Button buttonStyle="plain" action={()=>update(default35)}>
             <Text font={16} fontWeight="semibold" foregroundStyle={tint} frame={wide} padding={{vertical:9}}>恢复默认配色</Text>
           </Button>
-          {hint('点「完成」保存，返回会放弃本次修改。地图仍可单独选择深浅色。')}
         </VStack>
       </ScrollView>
     </NavigationStack>
@@ -708,7 +709,7 @@ function Setup() {
   </VStack></ScrollView></NavigationStack>
 }
 
-function flowView(scope:number,expanded:boolean,rowsOnly=false){
+function flowView(scope:number,expanded:boolean,rowsOnly=false,glacier38=palette056(readTheme35(),true)){
  const base=previousBase(),status=get816('part520.st'),st=base?.stats
  const b=selectBoard816(scope,{...base,st:status?.value||base?.st,times:{st:status?.at}},undefined,savedBoard).board
  if(!b||!b.independent570&&(!st||b.id!==st.neId||b.kind525!==st.kind525))return rowsOnly?null:<Text font={14}>暂无当前隧道的排行，请刷新。</Text>

@@ -10,11 +10,11 @@
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.4.5 更新 · Build 055
+## v8.4.6 更新 · Build 056
 
-- 大号与竖屏在核对线路后重新判断剩余时间，让流媒体和 AI 利用短窗口补测。
-- 撤回未启动的补测后，按剩余时间继续到期的 DNS 与出口 IP 查询，不占用平台冷却时间。
-- 统一重置后的维护逾期提示与恢复判断，修正缺少来源的维护批次计数。
+- 出口卡、统计栏、节点排行、服务卡及地图过渡色跟随小组件配色。默认冰川主题保持原样。
+- 设置页可跟随小组件，也可独立配色。风险、上传下载和服务状态保留原有含义。
+- 选色后点右上角「完成」保存并请求刷新桌面。点「返回」会放弃修改。
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -81,6 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
+- [v8.4.6 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.6) · [导入指定版 v8.4.6](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.6%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.6](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.6/LoonRadar-Share.scripting)
 - [v8.4.5 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.5) · [导入指定版 v8.4.5](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.5%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.5](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.5/LoonRadar-Share.scripting)
 - [v8.4.4 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.4) · [导入指定版 v8.4.4](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.4%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.4](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.4/LoonRadar-Share.scripting)
 - [v8.4.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.0) · [导入指定版 v8.4.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.0](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.0/LoonRadar-Share.scripting)
@@ -108,4 +109,4 @@
 
 ## 审查结果
 
-[阅读平台补测与出口复查验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。通用离线回归见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读主题配色验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。通用离线回归见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

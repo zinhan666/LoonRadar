@@ -1,4 +1,4 @@
-import {appearance35,modeInk35,glacier38,scheme35} from './appearance'
+import {palette056,appearance35,modeInk35,glacier38,scheme35} from './appearance'
 import {Base532Intent} from './app_intents'
 
 
@@ -14,7 +14,13 @@ export const theme500:Record<keyof typeof glacier38|'canvas'|'tile'|'purple'|'la
  down:glacier38.green,up:glacier38.amber
 } as const
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
-const {blue,purple,green,amber,ink,muted}=theme500
+const {purple,green,amber,ink,muted}=theme500
+let blue=theme500.blue
+export function loadWidgetPalette056(){
+ const palette=palette056(appearance35(true))
+ Object.assign(theme500,palette,{tile:palette.soft})
+ blue=palette.blue
+}
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
 // StyledText.foregroundColor accepts Color only (not DynamicShapeStyle).
 // Inherit theme500 dynamic ShapeStyle from parent <Text foregroundStyle>,

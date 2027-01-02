@@ -1574,12 +1574,26 @@ console.log('PASS portrait summary isolates releases')
  const appearance=readFileSync(new URL('./appearance.ts',import.meta.url),'utf8')
  const source=stripTypeScriptTypes(appearance.replace(/^import .*$/gm,'').replace(/^export /gm,''))
  const settings=new Map()
- const a=runInNewContext(source+'\n;({default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
+ const a=runInNewContext(source+'\n;({palette056,glacier38,default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
    get:key=>settings.get(key),
    memo:(key,value)=>{settings.set(key,{...value});return true}
  })
  const defaults=a.readTheme35()
  assert.equal(a.swatches35.length,7)
+ assert.equal(a.palette056(defaults),a.glacier38)
+ const grape={...defaults,widget:'#8652EE'}
+ const tinted=a.palette056(grape)
+ for(const k of ['exit','card','metrics','media','ai','soft','chip','selected']){
+   for(const scheme of ['light','dark'])assert.notEqual(tinted[k][scheme],a.glacier38[k][scheme])
+ }
+ assert.deepEqual(a.palette056(grape,true),tinted)
+ assert.notDeepEqual(a.palette056({...grape,linked:false},true),tinted)
+ assert.equal(a.appearance35().widget,defaults.widget)
+ assert(a.saveTheme35(grape))
+ assert.equal(a.appearance35(true).widget,grape.widget)
+ settings.clear()
+ assert.equal(a.appearance35(true).widget,defaults.widget)
+ console.log('PASS 056 widget surfaces, linked and independent previews, save and reload')
  assert.equal(defaults.widget,'#5964CC')
  for(const k of ['light','dark'])assert.equal(a.canvas35(defaults)[k].colors.length,3)
  assert.equal(defaults.scheme,'auto')
