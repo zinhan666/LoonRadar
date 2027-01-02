@@ -349,7 +349,10 @@ export async function ipSample(timeoutMs=5000,allowed:(host:string)=>boolean=()=
 export async function simulated(urls:string[],rows:any[],flow:string,roots?:Record<string,string>,end?:number):Promise<string[]> {
   if(flow!=='rule'||!urls.length) return []
   if(urls.length>20){
-    const parts=await Promise.all(Array.from({length:Math.ceil(urls.length/15)},(_,i)=>simulated(urls.slice(i*15,i*15+15),rows,flow,roots,end)))
+    // Full auto pass: 12 first pages, then 3 second pages + 6 exit URLs.
+    // Separate duplicate hosts while preserving order, deadline and RPC count.
+    const width=urls.length===21?12:15
+    const parts=await Promise.all(Array.from({length:Math.ceil(urls.length/width)},(_,i)=>simulated(urls.slice(i*width,i*width+width),rows,flow,roots,end)))
     return parts.flat()
   }
   try {

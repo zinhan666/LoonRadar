@@ -1,8 +1,8 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='8.4.0'
-export const radarBuild='050'
+export const radarVersion='8.4.4'
+export const radarBuild='054'
 export const radarLabel='v'+radarVersion
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
@@ -68,8 +68,21 @@ export const epoch525=()=>choice525()?.epoch||'initial'
 export const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
 
 const wakeVersions=new Set([radarVersion,'8.2.3','8.2.2','8.2.1','8.2.0','8.1.12','8.1.11','8.1.10','8.1.9','8.1.8','8.1.7','8.1.6','8.1.5','8.1.4','8.1.3','8.1.2','8.1.1','8.1.0','8.0.15','8.0.14','8.0.13','8.0.12','8.0.11','8.0.10','8.0.9','8.0.8','8.0.7','8.0.6','8.0.5','8.0.4','8.0.3','8.0.2','8.0.1','8.0.0','7.9.2','7.9.1','7.9.0','7.8.0','7.7.0','7.6.0','7.5.0','7.4.0','7.3.0','7.2.0','7.1.0','7.0.0','6.9.0','6.8.0','6.7.0','6.6.0','6.5.0','6.4.0','6.3.0','6.2.0','6.1.0','6.0.0','5.9.0','5.8.0','5.7.0','5.6.0','5.5.1','5.5.0','5.4.2','5.4.1','5.4.0','5.3.5','5.3.4'])
+// 8.3 ended at .26. Keep older exceptions per consumer and fail closed
+// on new minor series until both record formats have been reviewed.
+const patch84=/^8\.4\.(0|[1-9]\d*)$/.exec(radarVersion)
+export function compatibleHistory053(version:unknown){
+ if(typeof version!=='string'||version.length>16)return false
+ const m=/^8\.([34])\.(0|[1-9]\d*)$/.exec(version)
+ return !!m&&Number(m[2])<=(m[1]==='3'?26:patch84?Number(patch84[1]):3)
+}
+const wakeFields053=new Set(['version','at','targetAt','tag','fast','peer','auto535','returned','snapshot','direct562','skip','maintenance570','interaction570','before812','stat812'])
 export function packWake(w:any,anchor:number){
- if(!wakeVersions.has(w?.version)||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
+ if(!wakeVersions.has(w?.version)){
+   if(!compatibleHistory053(w?.version)||Object.keys(w).some(k=>!wakeFields053.has(k))||
+      w.targetAt!=null&&!Number.isSafeInteger(w.targetAt))return w
+ }
+ if(!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
  const flags=(w.fast?1:0)|(w.peer?2:0)|(w.auto535?4:0)|(w.returned?8:0)|
    (w.snapshot?16:0)|(w.direct562?32:0)|(w.skip?64:0)|(w.maintenance570?128:0)|(w.interaction570?256:0)|(w.before812&&!w.returned?512:0)
  const tuple=[w.at-anchor,w.targetAt?w.targetAt-w.at:null,flags,w.tag.slice(String(w.at).length+1)]

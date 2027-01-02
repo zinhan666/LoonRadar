@@ -2,7 +2,7 @@
 import { policies, read } from './client'
 import type { Run } from './lifecycle'
 import { label525, slow560, stats525, remember820 } from './statistics'
-import { radarVersion, beforeReset, claim526, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, period523, priority527, recent, release526, scopeKey, selection, sizes501, stamp451, versioned, waitForOwner660, within } from './storage'
+import { compatibleHistory053, radarVersion, beforeReset, claim526, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, period523, priority527, recent, release526, scopeKey, selection, sizes501, stamp451, versioned, waitForOwner660, within } from './storage'
 import { flowScope, nodeBoard, previousBase, scanCost750 } from './traffic'
 
 export function healthLevel(stamp:number,incomplete:boolean){
@@ -29,9 +29,13 @@ export async function capture532(){
 }
 
 // Only merge a coherent set of module snapshots, never promote it to a complete sample.
+// This exception is only for returning to the portrait dashboard.
+// Preserve the historical gaps (notably 8.0.8–8.0.13).
+const legacyCard053=new Set(['6.1.0','6.2.0','6.3.0','6.4.0','6.5.0','6.6.0','6.7.0','6.8.0','6.9.0','7.0.0','7.1.0','7.2.0','7.3.0','7.4.0','7.5.0','7.6.0','7.7.0','7.8.0','7.9.0','7.9.1','7.9.2','8.0.0','8.0.1','8.0.2','8.0.3','8.0.4','8.0.5','8.0.6','8.0.7','8.0.14','8.0.15','8.1.0','8.1.1','8.1.2','8.1.3','8.1.4','8.1.5','8.1.6','8.1.7','8.1.8','8.1.9','8.1.10','8.1.11','8.1.12','8.2.0','8.2.1','8.2.2','8.2.3'])
 export function peer521(b:any,fromCard620=false){
   const p=get('partial520')
-  if(!p?.times||p.version!==radarVersion&&!(fromCard620&&['6.1.0','6.2.0','6.3.0','6.4.0','6.5.0','6.6.0','6.7.0','6.8.0','6.9.0','7.0.0','7.1.0','7.2.0','7.3.0','7.4.0','7.5.0','7.6.0','7.7.0','7.8.0','7.9.0','7.9.1','7.9.2','8.0.0','8.0.1','8.0.2','8.0.3','8.0.4','8.0.5','8.0.6','8.0.7','8.0.14','8.0.15','8.1.0','8.1.1','8.1.2','8.1.3','8.1.4','8.1.5','8.1.6','8.1.7','8.1.8','8.1.9','8.1.10','8.1.11','8.1.12','8.2.0','8.2.1','8.2.2','8.2.3'].includes(p.version))||!recent(p.at,1800000)||p.at<=(b?.started??b?.when??0)||beforeReset(p.at))return
+  if(!p?.times||!recent(p.at,1800000)||p.at<=(b?.started??b?.when??0)||beforeReset(p.at))return
+  if(p.version!==radarVersion&&!(fromCard620&&(compatibleHistory053(p.version)||legacyCard053.has(p.version))))return
   const data:any={},times={...p.times}
   for(const k of ['st','rows','stats','mm']){
     if(!times[k])continue

@@ -1659,3 +1659,350 @@ console.log('PASS portrait summary isolates releases')
  }finally{now=before}
  console.log('PASS 050 missing city, conflicting ASN, history revocation, failure yields then renewal')
 }
+
+// Build 051. Exercise the real probe loop, including the original deadline.
+{
+ const saved=now
+ try{
+  let delay=900, hits=0
+  const {probe}=runInNewContext(probeCode+'\n;({probe})',{
+   Date:Clock,Signal811:{timeout:()=>({aborted:false})},
+   request:async url=>{
+    hits++;now+=delay
+    return {status:200,headers:{get:()=>''},text:async()=> 'Netflix '+url.slice(-8)+' "@type":"Movie" "metaData":{"isIndexable":true,"isAvailable":true}'}
+   }
+  })
+  const phase={adaptive:true}
+  await probe(0,true,()=>false,false,now+1430,false,phase)
+  assert.equal(hits,1)
+  assert.equal(phase.pending.state,'解锁')
+  const pair=await probe(0,true,()=>false,false,now+1430,false,{first:phase.pending})
+  assert.equal(pair.attempted,2);assert.equal(hits,2)
+  delay=245
+  const quick={adaptive:true}
+  assert.equal((await probe(0,true,()=>false,false,now+1430,false,quick)).attempted,2)
+  assert(!quick.pending);assert.equal(hits,4)
+  const interrupted={}
+  const cutoffProbe=runInNewContext(probeCode+'\n;probe',{
+    Date:Clock,Signal811:{timeout:()=>({aborted:true})},
+    request:async url=>{
+      if(url===targets051[12])throw Error('timeout')
+      return {status:200,headers:{get:()=>''},text:async()=> 'Netflix '+url.slice(-8)+' "@type":"Movie" "metaData":{"isIndexable":true,"isAvailable":true}'}
+    }
+  })
+  const targets051=runInNewContext(probeCode+'\n;targets',{Signal811:{}})
+  await cutoffProbe(0,true,()=>false,false,now+1400,false,Object.assign(interrupted,{adaptive:true}))
+  assert.equal(interrupted.pending.state,'解锁')
+  await assert.rejects(cutoffProbe(0,true,()=>false,false,now+1400,false,{first:interrupted.pending}),/budget/)
+  console.log('PASS 051 second leg interrupted, no renewal of an existing first sample')
+  console.log('PASS 051 adaptive slow pair, verified continuation and fast pair')
+ }finally{now=saved}
+}
+{
+ const saved=now
+ try{
+  const tunnel=now-180*minute,vault=new Map()
+  let exits=0,fail=true
+  const env=runInNewContext(code+'\n;({toggleMaintenance,commit,update,get,memo,recovery051Summary})',{
+   Date:Clock,vault,targets:Array(12).fill('test'),sources:[['test','sample.test','/']],indices:i=>[i],
+   setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:tunnel}),
+   ipSample:async()=>{exits++;return {tag:'same',ip:{code:'XX'},host:'sample.test'}},
+   success:()=>true,probe:async()=>{if(fail)throw Error('budget');return {state:'可达'}}
+  })
+  env.toggleMaintenance()
+  const ctx={...c,tunnel,paths:Array(14).fill('DIRECT')}
+  const refresh=()=>env.commit(ctx,'ip',{ip:{code:'XX'},host:'sample.test',tag:'same'},false)
+  const lap=async(room=900)=>{
+   const ids=[],aux={available:3400}
+   env.commit(ctx,'dns',{},false)
+   await env.update(ctx,'auto',true,()=>{},now+room+800,chosen=>ids.push(...chosen),true,'维护',undefined,()=>true,aux)
+   assert.equal(aux.reserve,800)
+   now+=305000
+   return {ids,aux}
+  }
+  refresh()
+  env.memo('ip',{...env.get('ip'),when:now-31*minute,next:now+29*minute})
+  env.memo('turn520','ai')
+  for(const i of [6,7])env.commit(ctx,'site'+i,{state:'待登录'},false)
+  const a=await lap()
+  assert(a.ids[0]<6);assert.equal(a.aux.exit,'轻查让位一次')
+  assert.equal(exits,0);assert.equal(a.aux.written,0)
+  const b=await lap()
+  assert.equal(exits,1);assert.equal(b.ids.length,0)
+  assert.match(env.recovery051Summary(tunnel),/流媒体 0\/1/)
+  assert.equal(env.recovery051Summary(tunnel+1),'')
+  console.log('PASS 051 zero media coverage, one light yield and mandatory next check')
+  fail=false
+  const d=await lap()
+  assert(d.ids[0]>=6);assert.equal(d.aux.written,1)
+  assert.match(env.recovery051Summary(tunnel),/AI 1\/1/)
+  assert.match(env.recovery051Summary(tunnel),/响应不全 1/)
+  console.log('PASS 051 no-write dispatch rotates, recovery counts actual evidence')
+  now+=61*minute
+  assert.equal(env.recovery051Summary(tunnel),'')
+  refresh()
+  env.commit(ctx,'site5',{state:'可达'},false)
+  for(let i=8;i<12;i++)env.commit(ctx,'site'+i,{state:'可达'},false)
+  for(let i=6;i<8;i++)env.memo('site'+i,null)
+  env.memo('turn520','ai')
+  env.memo('skip518.batch',{6:{at:now-minute,note:'预算不足'}})
+  const e=await lap(1325)
+  assert.deepEqual(e.ids,[6])
+  assert.equal(e.aux.written,1)
+  console.log('PASS 051 overdue AI gets its own single slot with media still queued')
+  for(let i=0;i<12;i++)env.memo('site'+i,null)
+  const multi=await lap(1850)
+  assert.equal(multi.ids.length,2)
+  assert.equal(multi.aux.detail,undefined)
+  assert.equal(multi.aux.written,2)
+  assert.match(multi.aux.queue050,/有效 2 · 首样本 0/)
+  console.log('PASS 051 multi-lane diagnostics never report a stale single pending item')
+ }finally{now=saved}
+}
+
+// 052: a real pre-admitted widget pass, never a synthetic maintenance call.
+{
+ const saved=now
+ try{
+  async function trial052({age=61,size='竖屏',room=900,enabled=true,flip=false,cold=false,period=15,blocked=false,ipAge=0,noDNS=false}={}){
+   const tunnel=now-180*minute,vault=new Map(),ids=[]
+   const env=runInNewContext(code+'\n;({commit,update,get,memo,recovery051Summary,maintenanceState523})',{
+    Date:Clock,vault,targets:Array(12).fill('test'),sources:[['test','sample.test','/']],indices:i=>[i],
+    setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:tunnel}),
+    success:()=>true,probe:async()=>({state:'可达'})
+   })
+   const ctx={...c,tunnel,paths:Array(14).fill('DIRECT'),match:async links=>links.map(()=>flip?'Other':'DIRECT')}
+   const at=now-age*minute
+   env.memo('allow518',enabled);env.memo('period523',period);env.memo('trigger527',{at})
+   if(blocked)env.memo('batch526',{tunnel,at:now-120000})
+   if(!cold)env.commit(ctx,'ip',{ip:{code:'XX'},host:'sample.test',tag:'same'},false)
+   if(ipAge)env.memo('ip',{...env.get('ip'),when:now-ipAge*minute,next:now+(60-ipAge)*minute,checkAfter:now+(30-ipAge)*minute})
+   if(!noDNS)env.commit(ctx,'dns',{},false)
+   env.memo('turn520','ai')
+   for(const i of [6,7])env.commit(ctx,'site'+i,{state:'待登录'},false)
+   const lap=async()=>env.update(ctx,'auto',true,()=>{},now+room+800,chosen=>ids.push(...chosen),true,size)
+   await lap()
+   assert.equal(env.get('trigger527').at,at)
+   assert(!env.get('external527'))
+   return {ids,env,tunnel,lap}
+  }
+  for(const opts of [{enabled:false},{age:29},{age:59,period:30},{age:-1},{blocked:true},{room:799},{size:'中'},{size:'小'}])
+    assert.deepEqual((await trial052(opts)).ids,[],JSON.stringify(opts))
+  console.log('PASS 052 maintenance opt-in, period, clock, shared cooldown, dimensions and 799ms floor')
+  for(const size of ['竖屏','大']){
+   const {ids,env,tunnel,lap}=await trial052({size})
+   assert(ids.length===1&&ids[0]<6)
+   assert.match(env.recovery051Summary(tunnel),/桌面补测/)
+   assert.match(env.recovery051Summary(tunnel),/流媒体 1\/1/)
+   now+=305000;await lap()
+   assert(ids.length===2&&ids[1]>=6)
+   env.memo('trigger527',{at:now})
+   now+=305000;await lap()
+   assert.equal(ids.length,2)
+  }
+  console.log('PASS 052 media-first recovery, AI rotation and return to normal after external heartbeat')
+  for(const age of [30,60,90]){
+   const {ids,env,tunnel,lap}=await trial052({age})
+   for(let i=1;i<6;i++){now+=305000;await lap()}
+   assert.deepEqual(ids.map(i=>i<6),[true,false,true,false,true,false])
+   assert.equal(new Set(ids).size,6)
+   assert.match(env.recovery051Summary(tunnel),/流媒体 3\/3，AI 3\/3/)
+   assert(!env.get('external527'))
+  }
+  console.log('PASS 052 six distinct writes across 30, 60 and 90 minute gaps')
+  const changed=await trial052({flip:true})
+  assert.equal(changed.ids.length,1)
+  assert(!changed.env.get('site'+changed.ids[0]))
+  assert.match(changed.env.recovery051Summary(changed.tunnel),/流媒体 0\/1/)
+  console.log('PASS 052 changed route invalidates a widget result')
+  assert.equal((await trial052({ipAge:31})).ids.length,0)
+  assert.equal((await trial052({noDNS:true})).ids.length,0)
+  assert.equal((await trial052({age:30,ipAge:72})).ids.length,1)
+  console.log('PASS 052 due DNS and light check take precedence, full check below floor can use idle slot')
+  const cold=await trial052({cold:true})
+  assert.equal(cold.ids.length,1)
+  assert(!cold.env.get('ip'))
+  console.log('PASS 052 idle cold slot does not manufacture an IP result')
+  const src=readFileSync('exit.ts','utf8')
+  const run=stripTypeScriptTypes(src.slice(src.indexOf('export async function simulated'),src.indexOf('export function estimate')).replace('export ',''))
+  const widths=[],urls=Array.from({length:21},(_,i)=>'https://h'+(i<15?i%12:i)+'.test/'+i)
+  const match=runInNewContext(run+'\n;simulated',{read:async(k,{requests})=>{
+   widths.push(requests.length)
+   return {results:requests.map(x=>({host:x.host,policy:x.url})).reverse()}
+  }})
+  assert.deepEqual(Array.from(await match(urls,[],'rule')),urls)
+  assert.deepEqual(widths,[12,9])
+  console.log('PASS 052 two route batches, reordered replies and distinct same-host paths')
+ }finally{now=saved}
+}
+
+// 053: exercise upgrade migration with real storage functions and isolated keys.
+{
+ const db=new Map()
+ const x=runInNewContext(code+'\n;({packWake,unpackWake,put,get,wakeKey,beginFrame740,prependWake740,patchWake750,peer521,scopeKey})',{vault:db,Date:Clock,sources:[],targets:[]})
+ const row=(v,i)=>({version:v,at:now-i*minute,tag:(now-i*minute)+'-abc123xyz',targetAt:now+(5-i)*minute,returned:true,maintenance570:true})
+ for(const v of ['8.3.0','8.3.26','8.4.0','8.4.1','8.4.2',version]){
+  const w={...row(v,1),returned:false,before812:true,stat812:now-2*minute}
+  const packed=x.packWake(w,now)
+  assert(Array.isArray(packed))
+  const restored=x.unpackWake(packed,version,now)
+  for(const k of Object.keys(w))assert.equal(restored[k],w[k])
+ }
+ for(const v of ['8.3.27','8.4.999','8.5.0','8.4.01','8.4.0-beta','8.3.2\n',null,123]){
+  const w=row(v,1);assert.equal(x.packWake(w,now),w)
+ }
+ const future={...row('8.4.1',1),extraKey:'retain'}
+ assert.equal(x.packWake(future,now),future)
+ console.log('PASS 053 historical wake round trip, unknown format and future versions preserved')
+ const key='wake500竖屏',slot=x.wakeKey(key)
+ const log=Array.from({length:118},(_,i)=>row(['8.3.26','8.4.0','8.4.1'][i%3],i+2))
+ x.put(key,log)
+ const finish=x.beginFrame740(),a=row(version,1),b={...row(version,0),returned:false}
+ x.prependWake740(key,a);x.prependWake740(key,b)
+ assert.equal(x.get(key).length,120)
+ assert(x.patchWake750(slot,b.tag,{returned:true}))
+ assert.equal(x.get(key)[0].returned,true)
+ assert.equal(x.get(key)[119].version,log[117].version)
+ x.prependWake740(key,b);x.put(key,[a])
+ assert.equal(x.patchWake750(slot,b.tag,{returned:true}),false)
+ assert.equal(x.get(key)[0].tag,a.tag)
+ finish()
+ console.log('PASS 053 mixed log restores fast receipt patch without overwriting a sibling')
+ const at=now-minute,st={activeProfile:'a',flowMode:'rule',startedAt:now-10*minute}
+ const seed=(v,t=at,tunnel=st.startedAt,scope=x.scopeKey(st))=>{
+  x.put('partial520',{version:v,at:t,times:{st:t,rows:t}})
+  x.put('part520.st',{at:t,value:st})
+  x.put('part520.rows',{at:t,tunnel,scope,value:[]})
+ }
+ for(const v of ['6.1.0','8.2.3','8.3.26','8.4.0','8.4.1','8.4.2']){
+  seed(v);assert(!x.peer521(null));assert.equal(x.peer521(null,true).started,at)
+  assert(!x.peer521({started:at},true))
+ }
+ seed(version);assert(x.peer521(null))
+ for(const v of ['6.0.0','8.0.8','8.0.13','8.3.27','8.4.999','8.5.0','8.4.1-rc']){seed(v);assert(!x.peer521(null,true))}
+ console.log('PASS 053 card restoration only, historical exclusions and current peer isolation')
+ seed('8.4.1',now-31*minute);assert(!x.peer521(null,true))
+ seed('8.4.1',at,st.startedAt+1);assert(!x.peer521(null,true))
+ seed('8.4.1',at,st.startedAt,'other');assert(!x.peer521(null,true))
+ seed('8.4.1');x.put('reset523',now);assert(!x.peer521(null,true))
+ console.log('PASS 053 rejects expired, mismatched tunnel, scope and reset samples')
+}
+
+// 054. Keep the exact maintenance heartbeat separate from platform evidence.
+{
+ const saved=now
+ try{
+  const tunnel=now-180*minute
+  function make(pair=false){
+   const vault=new Map(),ids=[]
+   let fail=false,flip=false
+   const x=runInNewContext(code+'\n;({recordTrigger054,route,pairKey,epoch525,debt054,largerTurn054,commit,update,get,memo,progress054Summary})',{
+     Date:Clock,vault,targets:Array(13).fill('test'),sources:[['test','sample.test','/']],indices:i=>pair&&i===0?[0,12]:[i],
+     setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:tunnel}),
+     success:()=>true,probe:async()=>{if(fail)throw Error('budget');return {state:'可达'}}
+   })
+   const ctx={...c,tunnel,paths:Array(14).fill('DIRECT'),match:async links=>links.map(()=>flip?'Other':'DIRECT')}
+   const seed=()=>{x.commit(ctx,'ip',{ip:{code:'XX'},host:'sample.test',tag:'same'},false);x.commit(ctx,'dns',{},false)}
+   x.memo('allow518',true);x.memo('period523',15)
+   const beat=(note='5 分钟内去重')=>x.recordTrigger054(now,note)
+   const mask=()=>x.debt054(tunnel,x.get('skip518.batch'))
+   const lap=async(source='',room=900)=>{
+    seed()
+    const aux=source?{available:3400,source052:source}:undefined
+    await x.update(ctx,'auto',true,()=>{},now+room+800,chosen=>ids.push(...chosen),true,source?'维护':'竖屏',undefined,()=>true,aux)
+    return aux
+   }
+   return {x,mask,beat,lap,ids,seed,ctx,fail:v=>fail=v,flip:v=>flip=v}
+  }
+  {
+   const {x,mask,beat,lap,ids}=make()
+   beat('已进入维护')
+   for(let j=0;j<5;j++){now+=5*minute;beat();assert.equal(mask(),0)}
+   now+=5*minute;beat('上次重载失败，仅重试重载')
+   assert.equal(mask(),3)
+   for(let i=0;i<6;i++){beat();await lap();now+=305000}
+   assert.deepEqual(ids.map(i=>i<6),[true,false,true,false,true,false])
+   assert.equal(new Set(ids).size,6);assert.equal(mask(),3)
+   assert.match(x.progress054Summary(tunnel),/桌面补测竖屏/)
+   assert.equal(x.get('external527'),null)
+   console.log('PASS 054 live duplicate/reload heartbeat cannot mask two lanes without external writes')
+  }
+  {
+   const {x,mask,beat,lap,ids,fail}=make()
+   beat();now+=31*minute;beat()
+   fail(true);await lap('外部维护')
+   assert.equal(mask(),3);assert.match(x.progress054Summary(tunnel),/预算/)
+   now+=305000;fail(false);await lap('前台维护')
+   assert.equal(mask(),3)
+   now+=305000;await lap('外部维护')
+   const lane=ids.at(-1)<6?1:2
+   assert.equal(mask(),3-lane)
+   now+=305000;await lap()
+   assert.equal(ids.at(-1)<6?1:2,3-lane)
+   assert.equal(mask(),3-lane)
+   console.log('PASS 054 zero-write and foreground receipts do not reset external lane progress')
+  }
+  {
+   const {x,mask,beat,lap,ids}=make()
+   beat();now+=31*minute;beat()
+   await lap('外部维护');now+=305000;await lap('外部维护')
+   assert.equal(mask(),0);now+=305000;await lap();assert.equal(ids.length,2)
+   x.memo('allow518',false);now+=60*minute;assert.equal(mask(),0)
+   x.memo('allow518',true);x.memo('manual451.baseline538',{at:now});assert.equal(mask(),0)
+   assert.equal(x.debt054(now+1,null),0)
+   console.log('PASS 054 both lanes stop reclaiming after verified external progress; config reset and disabled guard')
+  }
+  {
+   const {x,beat,mask,lap,flip}=make()
+   beat();now+=31*minute;beat();flip(true)
+   await lap('外部维护');assert.equal(mask(),3)
+   assert(!x.get('skip518.batch').progress054.media.external)
+   assert.equal(x.debt054(now-minute,x.get('skip518.batch')),0)
+   x.memo('reset523',now);assert.equal(mask(),0)
+   console.log('PASS 054 changed routes, tunnel replacement and reset never grant external success')
+  }
+  {
+   const {x}=make()
+   const miss={room:900,items:[{i:3,outcome:'预算'}]},ok={room:1300,items:[{i:8,outcome:'有效'}]}
+   assert.equal(x.largerTurn054([miss,ok,miss],1300),true)
+   assert.equal(x.largerTurn054([miss,ok,miss],900),undefined)
+   assert.equal(x.largerTurn054([miss,miss,ok],1300),undefined)
+   console.log('PASS 054 break alternating narrow-window starvation without chaining priority')
+  }
+  {
+   const {x,beat,lap,ids,ctx,seed}=make(true)
+   beat();now+=31*minute;beat();seed()
+   const at=now-16*minute
+   x.memo(x.pairKey(0),{at,version,epoch:x.epoch525(),tunnel,path:x.route(ctx,'site0'),selection:ctx.selection,exit:'same',
+    first:{status:200,state:'可达',cc:'US',reason:'ok',origin:'',wait:0}})
+   x.memo('turn520','ai')
+   x.memo('skip518.batch',{runs051:[{version,tunnel,at,items:[{i:0,outcome:'首样本'}]}]})
+   await lap()
+   assert.equal(ids[0],0)
+   now+=305000;await lap()
+   assert(ids[1]>=6)
+   console.log('PASS 054 expiring verified pair gets one continuation then yields to AI')
+  }
+  {
+   const {x,beat,lap,ids}=make()
+   beat();now+=31*minute;beat()
+   await lap('',799);assert.equal(ids.length,0)
+   assert.match(x.progress054Summary(tunnel),/窗口不足/)
+   await lap('',900);assert.equal(ids.length,1)
+   now+=2*minute;beat();await lap('',900);assert.equal(ids.length,1)
+   console.log('PASS 054 recovery never bypasses budget or shared dispatch cooldown')
+  }
+  {
+   const {x,beat,lap,ids}=make()
+   beat();now+=31*minute;beat()
+   const at=now-6*minute
+   x.memo('cursor451',3)
+   x.memo('skip518.batch',{media809:[{version,at,entries:[{i:3,state:'预算不足'}]}],
+     runs051:[{version,at:at+1,tunnel,room:1250,items:[{i:8,outcome:'有效'}]},{version,at,tunnel,room:1250,items:[{i:3,outcome:'预算',ms:1130}]}]})
+   await lap('外部维护',1100)
+   assert(ids[0]<6&&ids[0]!==3)
+   assert.match(x.get('skip518.batch')[3].note,/等待较长窗口/)
+   console.log('PASS 054 slow site filter checks the site id after sorting, not its queue index')
+  }
+ }finally{now=saved}
+}

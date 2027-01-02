@@ -13,6 +13,13 @@ export function choosePeriod523(n:number){
  return period523()
 }
 
+// Deduplication, reload-only retries and zero writes keep the observation start.
+function recordTrigger054(at:number,note:string){
+ const old=get('trigger527'),start=old?.version054===radarVersion?old.since054:undefined
+ const since054=Number.isFinite(start)&&start>0&&start<=at&&!beforeReset(start)?start:at
+ memo('trigger527',{at,note,since054,version054:radarVersion})
+}
+
 function event538(at:number,state:string){
  const key='manual451.events538',prev=get(key)
  memo(key,[{at,state},...(Array.isArray(prev)?prev:[]).filter(x=>(state==='去重'||x.at!==at||x.state==='去重')&&recent(x.at,86400000))].slice(0,300))
@@ -68,9 +75,9 @@ function retryDelivery548(last:any,now:number){
  if(get('tick518')?.token!==last.token||!memo('tick518',tick)||get('tick518')?.token!==token)return false
  if(part&&(get('tick518')?.token!==token||!memo('manual451.part553',{...part,token})))return false
  batchV53(token,now,'外部维护',{event:'重载失败后重试',retryOf:last.token})
- recordRun524({at:now,token,note:part?'复用已验证分项，重试重载':'复用已验证快照，重试重载',source:'外部维护'})
+ recordRun524({at:now,token,version052:radarVersion,note:part?'复用已验证分项，重试重载':'复用已验证快照，重试重载',source:'外部维护'})
  event538(now,'完成')
- memo('trigger527',{at:now,note:'上次重载失败，仅重试重载'})
+ recordTrigger054(now,'上次重载失败，仅重试重载')
  return armDelivery562(token,'外部维护',base,d.epoch)
 }
 
@@ -105,9 +112,9 @@ function promote600(last:any,now:number){
  if(!memo('tick518',{...last,token,republished600:true})||get('tick518')?.token!==token)return false
  batchV53(token,now,'外部维护',{event:'分项恢复后补发',retryOf:last.token,sample:b.started,readBackFull:b.when,saved:now})
  if(!armDelivery562(token,'外部维护',b,d.epoch))return false
- recordRun524({at:now,token,note:'统计已恢复，补发完整快照，原采样时间不变',source:'外部维护'})
+ recordRun524({at:now,token,version052:radarVersion,note:'统计已恢复，补发完整快照，原采样时间不变',source:'外部维护'})
  event538(now,'完成')
- memo('trigger527',{at:now,note:'分项恢复后补发一次'})
+ recordTrigger054(now,'分项恢复后补发一次')
  return true
 }
 
@@ -160,7 +167,7 @@ export async function maintain518(manual=false,foreground=false){
  if(duplicate&&!busy&&!manual&&!foreground&&(retryDelivery548(last,now)||
     last?.version===radarVersion&&promote600(last,now)))return true
  if(!manual&&!foreground)event538(now,duplicate?'去重':'执行中')
- if(!manual&&!foreground)memo('trigger527',{at:now,note:duplicate?'5 分钟内去重':'已进入维护'})
+ if(!manual&&!foreground)recordTrigger054(now,duplicate?'5 分钟内去重':'已进入维护')
  if(duplicate){
    if(!manual&&!foreground)triggerV53('5 分钟内去重')
    return false
@@ -170,13 +177,13 @@ export async function maintain518(manual=false,foreground=false){
   if(!memo('tick518',{at:now,token,version:radarVersion,...(repair551?{recovery:true,window551}:retry720?{retry720:true,window551}:{})})||get('tick518')?.token!==token){
    batchV53(token,now,origin,{event:'未取得执行权'})
    if(!manual&&!foreground)event538(now,'异常')
-   if(!manual&&!foreground)memo('trigger527',{at:now,note:'未取得执行权，请重试'})
+   if(!manual&&!foreground)recordTrigger054(now,'未取得执行权，请重试')
    return false
  }
  let aux8310:AuxWindow8310|undefined
  const phases:any={total:15000}
  const phasePatch=()=>external?{phases819:{...phases,elapsed:Date.now()-now}}:{}
- const note=(s:string,state='异常')=>{if(get('tick518')?.token!==token)return;if(!manual&&!foreground)event538(now,state);if(state!=='执行中')batchV53(token,now,origin,{event:state,...phasePatch()});recordRun524({at:now,token,note:s,...(aux8310?{aux8310:{...aux8310}}:{}),source:manual?'手动维护':foreground?'前台维护':'外部维护'})}
+ const note=(s:string,state='异常')=>{if(get('tick518')?.token!==token)return;if(!manual&&!foreground)event538(now,state);if(state!=='执行中')batchV53(token,now,origin,{event:state,...phasePatch()});recordRun524({at:now,token,version052:radarVersion,note:s,...(aux8310?{aux8310:{...aux8310}}:{}),source:manual?'手动维护':foreground?'前台维护':'外部维护'})}
  note('读取基础信息','执行中')
  try{
   const prior=previousBase()
@@ -242,7 +249,7 @@ export async function maintain518(manual=false,foreground=false){
   const start551=(st:any,rows:any[],sample:number,partial=false)=>{
     const limit=external?Math.min(end,Date.now()+3400):end
     if(external){
-      aux8310={available:Math.max(0,limit-Date.now())}
+      aux8310={source052:origin,available:Math.max(0,limit-Date.now())}
       if(end-Date.now()<600||!owned551()||priority527()||hidden521(sample)){phases.extras='让路';return}
       phases.extras='检查到期项'
     }

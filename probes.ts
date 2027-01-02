@@ -173,12 +173,16 @@ export function combine(i:number,parts:Evidence[]){
 }
 // Only automatic, route-verified pairs can resume. The caller keeps the
 // first response separate from all visible service results.
-export type ProbePhase={first?:Evidence,pending?:Evidence}
+export type ProbePhase={first?:Evidence,pending?:Evidence,adaptive?:boolean}
 export async function probe(i:number,auto:boolean,follow:(k:number,url:string)=>Promise<boolean>,extra=false,deadline=Infinity,aiZone=false,phase?:ProbePhase){
   const list=extra?extraIndices(i):indices(i)
   const split=phase&&auto&&!extra&&list.length===2
+  const began=Date.now()
   const parts:Evidence[]=split&&phase.first?[phase.first]:[]
-  for(const k of split?[list[parts.length]]:list){
+  samples:for(const k of split&&(!phase.adaptive||phase.first)?[list[parts.length]]:list){
+    // The second request gets no extra time. Keep the first leg only
+    // when its observed cost no longer fits the remaining probe budget.
+    if(split&&phase.adaptive&&parts.length===1&&deadline-Date.now()<=Math.max(500,Date.now()-began))break
     let url=resource(k)
     for(let hop=0;hop<2;hop++){
       if(Date.now()>=deadline||auto&&deadline-Date.now()<500)throw Error('budget')
@@ -198,7 +202,12 @@ export async function probe(i:number,auto:boolean,follow:(k:number,url:string)=>
         parts.push(classify(k,r.status,headers,body,url))
       }catch(e){
         const timeout=signal.aborted||/timeout|timed out|abort|超时/i.test(String(e))
-        if(shortened&&timeout&&(signal.aborted||Date.now()>=deadline-30))throw Error('budget')
+        if(shortened&&timeout&&(signal.aborted||Date.now()>=deadline-30)){
+          // Never salvage a redirected second leg or discard an HTTP status.
+          // Normal postflight verification still gates the first leg.
+          if(split&&phase.adaptive&&!phase.first&&parts.length===1&&!hop&&!received)break samples
+          throw Error('budget')
+        }
         parts.push({state:timeout?'超时':'连接失败',cc:'',origin:'',status:0,reason:timeout?(received?'读取正文超时 HTTP '+received:'等待响应头超时')+' · '+(Date.now()-started)+' ms':/tls|ssl|certificate|证书/i.test(String(e))?'TLS 连接失败':'未收到响应',wait:0})
       }
       break

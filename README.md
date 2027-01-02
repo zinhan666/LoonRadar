@@ -10,11 +10,11 @@
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.4.0 更新 · Build 050
+## v8.4.4 更新 · Build 054
 
-- 流媒体与 AI 轮转补测可接续上次已核对的首样本，近期无结果的项目给其他待测项让位。
-- 出口查询连续失败时轮换可用来源，为平台补测保留机会。历史城市需通过一致性校验，旧风险评分不会自动续期。
-- 区分换线、过期、待复核和查询失败。最近采集可查看续测、派发和出口退避情况。[查看离线对照与限制](REVIEW.md)
+- 分开记录外部调用与流媒体、AI 的有效写入。连续去重、仅重载或检测无结果时，桌面可在原有预算内按组补测。
+- 慢网优先续测即将过期的双样本，交替长短窗口下减少同一组持续等不到足够时间的情况。
+- 优化超期出口的基础定位复查。可在「刷新状态 → 最近采集」核对平台派发、写入及未完成原因。
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -81,6 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
+- [v8.4.4 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.4) · [导入指定版 v8.4.4](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.4%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.4](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.4/LoonRadar-Share.scripting)
 - [v8.4.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.0) · [导入指定版 v8.4.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.4.0](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.0/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
@@ -106,4 +107,4 @@
 
 ## 审查结果
 
-[阅读出口定位、地图与补测验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。通用离线回归见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读平台补测与出口复查验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。通用离线回归见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

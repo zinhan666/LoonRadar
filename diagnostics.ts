@@ -3,7 +3,7 @@ import { measurement, read, speedReading, speedStamp491 } from './client'
 import { deliveryFor546} from './delivery'
 import { deliveryKey546} from './journal'
 
-import { mediumIP558, report, type AuxWindow8310 } from './platforms'
+import { debt054, sites, mediumIP558, report, type AuxWindow8310 } from './platforms'
 import { samePlan803, upgradeHeld801, hold536, inactive528, overdue535, peerWait536, upgradeKey792, quietUpgrade792, canRequestUpgrade792 } from './schedule'
 import { basic, fastNext, peer521 } from './snapshots'
 import { all525 } from './statistics'
@@ -181,17 +181,55 @@ function auxiliaryTiming8310(v?:AuxWindow8310){
    (v.reason?'\n'+[v.decision==null?'':'决策时 '+ms(v.decision),v.reason,v.ipDue?'IP 全查到期':'',v.exit?'出口 '+v.exit:''].filter(Boolean).join(' · '):'')
 }
 
+// Summarize on demand, never from the widget render path.
+function recovery051Summary(tunnel:number|undefined){
+ if(!tunnel)return ''
+ const rows=get('skip518.batch')?.runs051
+ if(!Array.isArray(rows))return ''
+ const current=rows.slice(0,12).filter(r=>r?.version===radarVersion&&r.tunnel===tunnel&&
+   r.at>=tunnel&&recent(r.at,hour)&&!beforeReset(r.at)&&Array.isArray(r.items))
+ if(!current.length)return ''
+ const items=current.flatMap(r=>r.items)
+ const tally=(state:string)=>items.filter(v=>v.outcome===state).length
+ const lane=(ai:boolean)=>{
+   const a=items.filter(v=>(v.i>=6)===ai)
+   return a.filter(v=>v.outcome==='有效').length+'/'+a.length
+ }
+ const sources=[...new Set(current.map(r=>r.source||'维护'))].map(s=>s+' '+current.filter(r=>r.source===s).length+' 批')
+ return '近一小时最近 '+current.length+' 批派发 · 写入 '+current.reduce((n,r)=>n+r.written,0)+
+   ' · 有效/派发 流媒体 '+lane(false)+'，AI '+lane(true)+
+   '\n'+sources.join(' · ')+' · 最近派发 '+stamp451(current[0].at)+'\n首样本 '+tally('首样本')+' · 预算不足或响应不全 '+tally('预算')+' · 其他记录 '+tally('已记录')+' · 未确认 '+tally('未确认')
+}
+
+function progress054Summary(tunnel?:number){
+ if(!tunnel)return ''
+ const notes=get('skip518.batch'),p=notes?.progress054,mask=debt054(tunnel,notes)
+ const stamp=(n:number)=>Number.isFinite(n)&&n>=tunnel&&n<=Date.now()&&!beforeReset(n)?stamp451(n):'暂无'
+ const idle=notes?.idle054
+ const skipped=idle?.version===radarVersion&&idle.tunnel===tunnel&&recent(idle.at,hour)&&
+   idle.at>=tunnel&&!beforeReset(idle.at)?'最近桌面未派发 '+stamp(idle.at)+' · '+idle.origin+' · '+idle.why+' · '+idle.room+'ms':''
+ const line=(key:string,label:string)=>{
+   const lane=p?.version===radarVersion&&p.tunnel===tunnel?p[key]:null
+   const last=lane?.sent>=tunnel&&lane.sent<=Date.now()&&!beforeReset(lane.sent)?
+     lane.source+' '+stamp(lane.sent)+' '+(sites[lane.i]?.[0]||'')+' · '+lane.outcome+(Number.isFinite(lane.ms)?' '+lane.ms+'ms':''):'暂无'
+   return label+'最近派发 '+last+'\n有效写入 '+stamp(lane?.good)+' · 外部有效 '+stamp(lane?.external)+(lane?.first>=tunnel&&!beforeReset(lane.first)?' · 首样本 '+stamp(lane.first):'')
+ }
+ return [mask?'外部平台两周期无有效写入 · '+['','流媒体','AI','流媒体及 AI'][mask]:'',line('media','流媒体'),line('ai','AI'),skipped].filter(Boolean).join('\n')
+}
+
 export function maintenanceState523(){
  const event=get('trigger527'),sample=get('sample527')
  const external=event?.at>=Number(get('manual451.baseline538')?.at||0)?event.at:0
  const ext=get('external527'),hand=get('manualRun527')
- const describe=(x:any)=>x?x.source+' '+stamp451(x.at)+' · '+x.note+' · '+(x.reload||'未申请重载'):''
+ const describe=(x:any)=>x?x.source+' '+stamp451(x.at)+' · '+(x.version052?'v'+x.version052:'未标版')+' · '+x.note+' · '+(x.reload||'未申请重载'):''
  const cfg=get('manual451.baseline538')
  const missed=(external||cfg?.at)&&!recent(Math.max(external||0,cfg?.at||0),period523()*120000)
  return [
    !maintenanceOn()?'后台维护已关闭':missed?'超过两个周期未触发，请检查外部定时任务':!external?'已允许 · 未见外部调用，请确认已配置定时任务':'已收到外部触发',
    external?'外部调用 '+stamp451(external)+' · '+event.note:'',
-   describe(ext),auxiliaryTiming8310(ext?.aux8310),describe(hand),
+   describe(ext),auxiliaryTiming8310(ext?.aux8310),describe(get('foreground546')),
+   recovery051Summary(previousBase()?.st?.startedAt)||'近一小时本版当前隧道无平台派发记录（最多保留 12 批）',describe(hand),
+   progress054Summary(previousBase()?.st?.startedAt),
    '本隧道维护采集 '+(sample&&sample.tunnel&&previousBase()?.st?.startedAt===sample.tunnel&&!beforeReset(sample.at)?stamp451(sample.at):'暂无确认')
  ].filter(Boolean).join('\n')
 }
