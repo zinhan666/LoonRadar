@@ -3,11 +3,11 @@ import { measurement, read, speedReading, speedStamp491 } from './client'
 import { deliveryFor546} from './delivery'
 import { deliveryKey546} from './journal'
 
-import { debt054, sites, mediumIP558, report, type AuxWindow8310 } from './platforms'
+import { missed052, debt054, sites, mediumIP558, report, type AuxWindow8310 } from './platforms'
 import { samePlan803, upgradeHeld801, hold536, inactive528, overdue535, peerWait536, upgradeKey792, quietUpgrade792, canRequestUpgrade792 } from './schedule'
 import { basic, fastNext, peer521 } from './snapshots'
 import { all525 } from './statistics'
-import { priority527, radarVersion, beforeReset, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, period523, recent, sizes501, stamp451, versioned, watched527 } from './storage'
+import { priority527, radarVersion, beforeReset, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, recent, sizes501, stamp451, versioned, watched527 } from './storage'
 import { historicalBoard8311, historicalRef836, flowBytes, flowScope, previousBase, savedBoard, trafficPercent } from './traffic'
 
 export async function audit525(){
@@ -195,7 +195,7 @@ function recovery051Summary(tunnel:number|undefined){
    const a=items.filter(v=>(v.i>=6)===ai)
    return a.filter(v=>v.outcome==='有效').length+'/'+a.length
  }
- const sources=[...new Set(current.map(r=>r.source||'维护'))].map(s=>s+' '+current.filter(r=>r.source===s).length+' 批')
+ const sources=[...new Set(current.map(r=>r.source||'维护'))].map(s=>s+' '+current.filter(r=>(r.source||'维护')===s).length+' 批')
  return '近一小时最近 '+current.length+' 批派发 · 写入 '+current.reduce((n,r)=>n+r.written,0)+
    ' · 有效/派发 流媒体 '+lane(false)+'，AI '+lane(true)+
    '\n'+sources.join(' · ')+' · 最近派发 '+stamp451(current[0].at)+'\n首样本 '+tally('首样本')+' · 预算不足或响应不全 '+tally('预算')+' · 其他记录 '+tally('已记录')+' · 未确认 '+tally('未确认')
@@ -222,15 +222,15 @@ export function maintenanceState523(){
  const external=event?.at>=Number(get('manual451.baseline538')?.at||0)?event.at:0
  const ext=get('external527'),hand=get('manualRun527')
  const describe=(x:any)=>x?x.source+' '+stamp451(x.at)+' · '+(x.version052?'v'+x.version052:'未标版')+' · '+x.note+' · '+(x.reload||'未申请重载'):''
- const cfg=get('manual451.baseline538')
- const missed=(external||cfg?.at)&&!recent(Math.max(external||0,cfg?.at||0),period523()*120000)
+ const tunnel=previousBase()?.st?.startedAt
+ const missed=missed052(tunnel||0)
  return [
    !maintenanceOn()?'后台维护已关闭':missed?'超过两个周期未触发，请检查外部定时任务':!external?'已允许 · 未见外部调用，请确认已配置定时任务':'已收到外部触发',
    external?'外部调用 '+stamp451(external)+' · '+event.note:'',
    describe(ext),auxiliaryTiming8310(ext?.aux8310),describe(get('foreground546')),
-   recovery051Summary(previousBase()?.st?.startedAt)||'近一小时本版当前隧道无平台派发记录（最多保留 12 批）',describe(hand),
-   progress054Summary(previousBase()?.st?.startedAt),
-   '本隧道维护采集 '+(sample&&sample.tunnel&&previousBase()?.st?.startedAt===sample.tunnel&&!beforeReset(sample.at)?stamp451(sample.at):'暂无确认')
+   recovery051Summary(tunnel)||'近一小时本版当前隧道无平台派发记录（最多保留 12 批）',describe(hand),
+   progress054Summary(tunnel),
+   '本隧道维护采集 '+(sample&&sample.tunnel&&tunnel===sample.tunnel&&!beforeReset(sample.at)?stamp451(sample.at):'暂无确认')
  ].filter(Boolean).join('\n')
 }
 

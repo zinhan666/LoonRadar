@@ -397,11 +397,18 @@ export type AuxWindow8310={source052?:string,available:number,routeMs?:number,re
   decision?:number,reason?:string,exit?:string,ipDue?:boolean,written?:number,detail?:string,queue050?:string}
 
 // Never manufacture an external trigger. Use only a pre-admitted widget pass.
-function missed052(){
-  if(!maintenanceOn())return false
-  const at=Math.max(Number(get('trigger527')?.at||0),Number(get('manual451.baseline538')?.at||0),
-    Number(get('external527')?.at||0))
-  return Number.isFinite(at)&&at>0&&!beforeReset(at)&&Date.now()-at>=period523()*120000
+// Restart the observation clock at a reset, never discard an older heartbeat
+// for the whole two-hour snapshot guard. A reset alone is not a trigger.
+function observation055(tunnel:number){
+ const reset=get('reset523')
+ return Math.max(tunnel,Number(get('manual451.baseline538')?.at||0),recent(reset,2*hour)?reset:0)
+}
+
+export function missed052(tunnel=0){
+ if(!maintenanceOn())return false
+ const at=Math.max(Number(get('trigger527')?.at||0),Number(get('manual451.baseline538')?.at||0),
+   Number(get('external527')?.at||0))
+ return Number.isFinite(at)&&at>0&&Date.now()-Math.max(at,observation055(tunnel))>=period523()*120000
 }
 
 // Bit 1 = media, bit 2 = AI. A callback is not proof of a verified write.
@@ -409,8 +416,8 @@ function missed052(){
 export function debt054(tunnel:number,notes:any){
  if(!maintenanceOn()||!Number.isFinite(tunnel)||tunnel<=0||tunnel>Date.now())return 0
  const t=get('trigger527')
- if(t?.version054!==radarVersion)return missed052()?3:0
- const first=Math.max(tunnel,t.since054,Number(get('manual451.baseline538')?.at||0))
+ if(t?.version054!==radarVersion)return missed052(tunnel)?3:0
+ const first=Math.max(observation055(tunnel),t.since054)
  if(!Number.isFinite(first)||!Number.isFinite(t.at)||t.at>Date.now()||t.since054>t.at||
     !(t.since054>0)||beforeReset(first))return 0
  const log=notes?.progress054
@@ -458,7 +465,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   const queue=mode==='auto'&&!renew?readSites548(c):c
   if(mode==='auto'&&!renew)workState(queue,'已核对队列')
   const batch527=mode==='auto'?get('batch526'):null
-  const plan=ipPlan580(c),cachedIP=plan.ip
+  let plan=ipPlan580(c),cachedIP=plan.ip
   const ipOnly527=mode==='auto'&&!managed551&&plan.ready&&batch527&&c.tunnel&&
     batch527.tunnel===c.tunnel&&recent(batch527.at,60000)
   const jobs=renew?[]:sites.map((_,i)=>i).filter(i=>{
@@ -491,11 +498,15 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   // Below the existing full-IP floor only an idle slot may be reclaimed.
   // A dedicated renewal, a basic lookup, DNS and a due light check still win.
   const idleFull052=plan.full&&room810>=1600&&room810<2000
-  desktop052=!!(mode==='auto'&&widget&&minimal&&!aux&&(origin==='竖屏'||origin==='大')&&
+  // Route matching can consume a previously roomy frame. Reclaim only
+  // windows with zero ordinary slots (800 ms reserve + 1000/1200 ms floor).
+  const narrowed055=room810<1800||idleFull052
+  desktop052=!!(mode==='auto'&&widget&&(minimal||narrowed055)&&!aux&&(origin==='竖屏'||origin==='大')&&
     !renew&&jobs.length&&c.tunnel&&c.tunnel<=Date.now()&&room810>=1600&&!plan.pause&&
     (idleFull052||!plan.ready&&cachedIP?.ok&&cachedIP.ip&&!cachedIP.stale&&!cachedIP.changed&&!cachedIP.failedAt&&cachedIP.when>=c.tunnel)&&
     !(batch527?.tunnel===c.tunnel&&recent(batch527.at,300000))&&!due(c,'dns')&&
     valid551()&&!priority527()&&(debt=debt054(c.tunnel,skips810))&&jobs.some(i=>debt&(i<6?1:2)))
+  if(desktop052&&narrowed055)minimal=true
   // Only actual dispatches in this tunnel count. Never let a
   // skipped batch erase evidence of a slow reply or consume the other lane.
   const history051=(managed551||desktop052)&&c.tunnel&&Array.isArray(skips810?.runs051)
@@ -834,18 +845,30 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       onIdle(ipOnly527?'本轮仅复查 IP':notes.some(x=>/预算/.test(x.note))?'剩余时间不足':
         notes.some(x=>x.note==='等待策略核对')?'等待线路核对':'没有到期平台或仍在冷却')
     }
+    if(desktop052&&jobs.length){
+      const check=ipPlan580(c),dnsDue=due(c,'dns')
+      if(!valid551()||priority527()||beforeReset(c.when||Date.now())||tunnelChanged(c,get('part520.st')?.value))
+        return {c,message:'桌面补测条件变化'}
+      const room=cutoff-Date.now()
+      const restored055=short8310&&!(debt054(Number(c.tunnel),get('skip518.batch'))&(jobs[0]<6?1:2))
+      if(restored055||dnsDue||check.pause||check.light&&!check.full||check.full!==plan.full||
+         check.ip?.when!==cachedIP?.when||room<800){
+        // Withdraw only the unstarted batch. Do not consume rotation or cooldown.
+        idle054=dnsDue?'DNS 到期':check.ready?'出口到期':restored055?'分组已恢复':room<800?'窗口不足':'出口条件变化'
+        for(const i of jobs)skipReason(i,idle054)
+        jobs.length=0
+        desktop052=short8310=spare836=borrow8311=yielded051=false
+        plan=check
+        cachedIP=check.ip
+        onIdle?.(idle054)
+      }
+    }
     if(Date.now()>=cutoff-620||short8310&&cutoff-Date.now()<800){
       if(aux&&jobs.length)aux.reason='派发前时间不足'
       if(jobs.length)onIdle?.('剩余时间不足')
       for(const i of jobs)skipReason(i,'预算不足')
       jobs.length=0
       if(cutoff-Date.now()<400||!managed551&&!plan.light)return {c,message:'本轮预算不足'}
-    }
-    if(desktop052&&jobs.length){
-      const check=ipPlan580(c)
-      if((short8310&&!(debt054(Number(c.tunnel),get('skip518.batch'))&(jobs[0]<6?1:2)))||!valid551()||priority527()||due(c,'dns')||check.pause||check.light&&!check.full||
-         check.full!==plan.full||check.ip?.when!==cachedIP?.when||cutoff-Date.now()<800)
-        return {c,message:'桌面补测条件变化'}
     }
     if(short8310&&jobs.length){
       const checked=item(c,'ip')

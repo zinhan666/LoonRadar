@@ -2006,3 +2006,121 @@ console.log('PASS portrait summary isolates releases')
   }
  }finally{now=saved}
 }
+
+// 055: real frame -> autoRefresh -> context -> update. Only the I/O and clock are simulated.
+{
+ const saved=now
+ try{
+ async function check055(size,room,change='',cold=false){
+  const begin=now,tunnel=begin-120*minute,st={activeProfile:'test',flowMode:'rule',startedAt:tunnel,uptimeSeconds:7200}
+  const trace={size,room,change,cold,dispatch:[],dns:0,ip:0},vault=new Map()
+  let armed=false,route=false,plans=0
+  // Advance due times only on the second exit plan (the dispatch fence).
+  const env=runInNewContext(code+'\n;({frame,context,commit,memo,get,autoRefresh,debt054,maintenanceState523,recovery051Summary,configure:(f)=>{basic=f.basic;autoRefresh=f.auto;const plan=ipPlan580;ipPlan580=c=>{f.tick();return plan(c)}}})',{
+   Date:Clock,vault,setTimeout,clearTimeout,targets:Array.from({length:12},(_,i)=>'test'+i),indices:i=>[i],
+   sources:[['test','sample.test','/'],['test','other.test','/']],estimate:()=> '直连',success:()=>true,
+   policies:async()=>[],simulated:async list=>{
+    if(armed&&!route){route=true;now+=trace.before-room-800}
+    return list.map(()=>'DIRECT')
+   },
+   read:async k=>{if(k==='loon_dns_query'){trace.dns++;return {answers:['ok']}}return st},
+   ipSample:async()=>{trace.ip++;return {host:'sample.test',ip:{code:'HK'},tag:'same'}},
+   probe:async i=>{trace.dispatch.push(i);now+=245;return {i,state:'可达'}}
+  })
+  const ctx=await env.context(st,[])
+  ctx.saveRoutes()
+  env.memo('allow518',true);env.memo('period523',15)
+  env.memo('trigger527',{at:now,since054:now-36*minute,version054:version})
+  env.commit(ctx,'dns',{},false)
+  if(!cold)env.commit(ctx,'ip',{host:'sample.test',ip:{code:'HK'},tag:'same'},false)
+  const run={size,version,tag:'test'+begin,begin,source:'常规'}
+  env.memo('diag452'+size,run)
+  env.configure({
+   tick:()=>{
+    if(!route||++plans!==2||!change)return
+    trace.changed=true
+    if(change==='dns'||change==='both')env.memo('dns',{...env.get('dns'),next:now})
+    if(change==='ip'||change==='both')env.memo('ip',{...env.get('ip'),checkAfter:now})
+    if(change==='shortDNS'||change==='expiredDNS'){env.memo('dns',{...env.get('dns'),next:now});now+=change==='shortDNS'?150:310}
+    if(change==='priority')env.memo('manual451.priority',{until:now+1000})
+    if(change==='lock')env.memo('lock',{tag:'another',until:now+1000})
+    if(change==='reset')env.memo('reset523',++now)
+    if(change==='paid')env.memo('trigger527',{at:now,since054:now,version054:version})
+   },
+   basic:async()=>{now+=(size==='大'?1800:650)+(change?550:0);return {st,rows:[],fresh:true,complete:true,reused:true,started:begin,when:begin,mm:{usedBytes:200},stats:{neId:77,at510:begin,count:1,nodes:{A:1},downloadBytes:42,uploadBytes:10}}},
+   auto:(...args)=>{
+    trace.minimal=args[4];trace.before=args[2]-now
+    return env.autoRefresh(...args)
+   }
+  })
+  armed=true
+  await env.frame(run,true,size==='大'?undefined:()=>{})
+  trace.elapsed=now-begin
+  trace.good=trace.dispatch.filter(i=>env.get('site'+i)?.ok).length;trace.cool=!!env.get('batch526');trace.note=env.get('work451')?.note
+  return {trace,env,tunnel}
+ }
+
+ const traces=[]
+ for(const size of ['大','竖屏']){
+  for(const cold of [false,true])for(const room of [799,800,900,999,1000,1199,1200,1549,1550]){
+   const {trace:t}=await check055(size,room,'',cold)
+   traces.push(t)
+  }
+  for(const change of ['dns','ip','both','paid','reset','priority','lock','shortDNS','expiredDNS']){
+   const {trace:t}=await check055(size,900,change)
+   traces.push(t)
+  }
+ }
+ const {env,tunnel}=await check055('大',799)
+ const summaries=[]
+ for(const list of [[undefined],['','维护',undefined,'桌面补测大']]){
+  env.memo('skip518.batch',{runs051:list.map(source=>({at:now,version,tunnel,source,written:0,items:[]}))})
+  summaries.push(env.recovery051Summary(tunnel).split('\n')[1])
+ }
+ const resetCases=[]
+ for(const kind of ['legacy','prior','current'])for(const age of [10,30,40]){
+  const at=now-89*minute
+  env.memo('trigger527',kind==='legacy'?{at}:{at,since054:at,version054:kind==='current'?version:'8.4.'+String(Number(version.split('.')[2])-1)})
+  env.memo('reset523',now-age*minute)
+  resetCases.push({kind,age,late:env.maintenanceState523().includes('超过两个周期'),mask:env.debt054(tunnel,null)})
+ }
+ // Assertions
+ for(const t of traces){
+  assert.equal(t.before,t.change?2450:3000)
+  assert.equal(t.minimal,!!t.change)
+  assert(t.elapsed<=(t.size==='大'?4800:3650))
+  if(t.change){
+   assert(t.changed)
+   assert.equal(t.cool,false)
+   assert.equal(t.good,0)
+   assert.equal(t.dispatch.length,0)
+   assert.equal(t.dns,['dns','both','shortDNS'].includes(t.change)?2:0)
+   assert.equal(t.ip,['ip','both'].includes(t.change)?1:0)
+  }else{
+   const expected=Number(t.room>=800&&(!t.cold||t.room<1200||t.room>=1550))
+   assert.equal(t.dispatch.length,expected,JSON.stringify(t))
+   assert.equal(t.good,expected)
+   assert.equal(t.ip,Number(t.cold&&t.room>=1200))
+   assert.equal(t.dns,0)
+  }
+ }
+ console.log('PASS 055 actual large and portrait frame, route compression, nine boundaries and full IP priority')
+ console.log('PASS 055 withdrawn jobs preserve DNS A/AAAA and light lookup, no cooldown or stale ownership')
+ assert.match(summaries[0],/^维护 1 批/)
+ assert.match(summaries[1],/^维护 3 批 · 桌面补测大 1 批/)
+ console.log('PASS 055 absent, empty and mixed source counts')
+ for(const t of resetCases){
+  assert.equal(t.late,t.age>=30)
+  assert.equal(t.mask,t.age>=30?3:0)
+ }
+ env.memo('manual451.baseline538',{at:now})
+ assert.equal(env.debt054(tunnel,null),0)
+ assert(!env.maintenanceState523().includes('超过两个周期'))
+ env.memo('manual451.baseline538',null)
+ env.memo('trigger527',{at:now-89*minute})
+ assert.equal(env.debt054(now-minute,null),0)
+ env.memo('trigger527',null)
+ assert.equal(env.debt054(tunnel,null),0)
+ console.log('PASS 055 legacy, prior and current reset grace, exact expiry and configuration baseline')
+ }finally{now=saved}
+}
