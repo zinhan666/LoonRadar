@@ -400,12 +400,13 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    const prefix=area&&area!=='—'&&!info.routeUnverified&&!waiting?area+' · ':''
    // A leading typographic em is preserved in widget rich text even when
    // paragraph indents are ignored. Match the dot plus its space (~9 pt).
+   // iOS styled runs need their own size, even when the grid specifies a font.
    const detail=prefix+(state==='限时延后'?'延后检测':state)
    const tint=serviceTint39(state,area==='历史',waiting)
-   return <Text key={'s'+i} frame={portrait?undefined:{width:serviceWidth,alignment:'leading'}} foregroundStyle={tint} styledText={{content:[
+   return <Text key={i} frame={portrait?undefined:{width:serviceWidth,alignment:'leading'}} foregroundStyle={tint} styledText={{content:[
      {content:'● ',font:8,foregroundColor:brand[i]},
      {content:sites[i][0]+'\n',font:serviceSize,fontWeight:'semibold',foregroundColor:'label'},
-     {content:'\u2003'+detail}]}}/>
+     {content:'\u2003'+detail,font:narrow?8.5:9}]}}/>
  }
  const risk=ip?(ip.risk&&ip.risk!=='未知'?ip.risk:'风险待核'):
    info?.routeUnverified?'线路待核':info?.ipError==='出口变化'?'出口变化':
@@ -534,9 +535,9 @@ function lightView823(p:any,board:any,b:any,map:boolean){
       {hasRows?<Text foregroundStyle={BLUE} frame={{...stretch,alignment:'trailing'}} styledText={{content:[
         {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:14.5,fontWeight:'bold'}]}}/>:null}
     </HStack>
-    {hasRows?<Text frame={leftFrame} font={9} foregroundStyle={warning?ORANGE:T2} styledText={{content:[
-      {content:clock(board?.at),foregroundColor:warning?'secondaryLabel':undefined},
-      {content:captionNote?'  ·  '+captionNote:''}]}}/>:
+    {hasRows?<Text frame={leftFrame} foregroundStyle={warning?ORANGE:T2} styledText={{content:[
+      {content:clock(board?.at),font:9,foregroundColor:warning?'secondaryLabel':undefined},
+      {content:captionNote?'  ·  '+captionNote:'',font:9}]}}/>:
       <Text frame={{...center,...grow}} font={11} foregroundStyle={T2}>{ranges[flowScope()]+'暂无可用排行'}</Text>}
     {hasRows&&bands.length?<RoundedRectangle cornerRadius={3} frame={{height:5}} fill={bar}/>:null}
     {hasRows?<HStack spacing={0} font={9} foregroundStyle={T2} fontWeight="semibold">
@@ -551,7 +552,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
       {num(pct[i],flowBytes(r.down),flowBytes(r.up))}
     </HStack>])}
    </VStack>:null}
-   <HStack frame={portrait?stretch:grow} spacing={gap} font={narrow?8.5:9} foregroundStyle={T2} lineSpacing={1} multilineTextAlignment="leading">{panel(0)}{panel(6)}</HStack>
+   <HStack frame={portrait?stretch:grow} spacing={gap} foregroundStyle={T2} lineSpacing={1} multilineTextAlignment="leading">{panel(0)}{panel(6)}</HStack>
  </VStack>
  chartInfo={b1823:map?2:1,map815:region?(old?'历史区域PNG':'区域PNG'):image?'世界底图':'无',icons815:'文字',tile813:!!region,warm813:!!region,
     route630:'原生',render814:2,sections814:portrait?5:4,rows:shown.length,segments:bands.length/2,ms:Date.now()-t,scope:board?.scope}
