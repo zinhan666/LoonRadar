@@ -188,6 +188,10 @@ export function stepV53(run:Run,stage:string,i:any={}){
     x.failed=x.failed||now
     if(stage==='简化提交失败')x.doubleFail=true
   }else if(stage!=='启动')return
+  // Diagnostic timestamps stay on this run only. The next durable checkpoint
+  // (including either error path) flushes them under the original id/seq.
+  // Do not buffer launch, preparation, bridge or return across host calls.
+  if(stage==='基础读取'||stage==='实例读毕'||stage==='实例组装')return
   x.stage=stage
   writeV53(x.key,x)
  }catch{}

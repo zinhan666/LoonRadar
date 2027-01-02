@@ -1,8 +1,8 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='8.4.9'
-export const radarBuild='059'
+export const radarVersion='8.4.12'
+export const radarBuild='062'
 export const radarLabel='v'+radarVersion
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
@@ -22,11 +22,12 @@ let wire750:WakeWire750|undefined
 let decoded740:Map<string,FrameRead740>|undefined
 export function beginFrame740(){
  const reads=new Map<string,FrameRead740>()
+ selection061=undefined
  decoded740=reads
  wire750=undefined
  return ()=>{
    reads.clear()
-   if(decoded740===reads){decoded740=undefined;wire750=undefined}
+   if(decoded740===reads){selection061=undefined;decoded740=undefined;wire750=undefined}
  }
 }
 
@@ -36,13 +37,21 @@ function scopedRecord740(key:string){
  // row layout and final alignment. Never retain a second scope or a large list.
  if(key==='nodeBoard510v5.0')return decodeFrame780(k,8192)
  if(key!=='basic451'&&key!=='part520.stats')return raw525(k)
- return decodeFrame780(k,16384)
+ return decodeFrame780(k,key==='basic451'?65536:16384)
 }
 
 // Re-read the actual value on every handoff, but parse unchanged evidence once.
 // Read-only, per-widget cache. Never used by sampling or commit code.
 export function readFrame780(key:'ip'|'routes451'|'manual451.ipRoutes558'){
  return decodeFrame780(key,key==='routes451'?8192:4096)
+}
+
+// Cache only the 12 decoded wire records for a single widget invocation.
+// Never persist a derived result. A read always checks the actual Keychain
+// string, including changes with identical timestamps and explicit removals.
+export function displaySite062(i:number){
+ if(!Number.isInteger(i)||i<0||i>=12)return null
+ return decodeFrame780('site'+i,2048)
 }
 
 function decodeFrame780(key:string,limit:number){
@@ -59,7 +68,20 @@ function decodeFrame780(key:string,limit:number){
  }catch{decoded740.delete(key);return null}
 }
 
-const choice525=()=>raw525('requestChoice525')
+// Scope only a synchronous, read-only projection. Never share with a
+// floor write, a second projection, a submission guard or a suspended run.
+let scope061:{choice?:any}|undefined
+export function readProjection061<T>(read:()=>T):T{
+ if(!decoded740)return read()
+ const previous=scope061
+ scope061={}
+ try{return read()}finally{scope061=previous}
+}
+function choice525(){
+ if(!scope061)return raw525('requestChoice525')
+ if(!('choice' in scope061))scope061.choice=raw525('requestChoice525')
+ return scope061.choice
+}
 export const full525=()=>choice525()?.full!==false
 export const epoch525=()=>choice525()?.epoch||'initial'
 
@@ -74,7 +96,7 @@ const patch84=/^8\.4\.(0|[1-9]\d*)$/.exec(radarVersion)
 export function compatibleHistory053(version:unknown){
  if(typeof version!=='string'||version.length>16)return false
  const m=/^8\.([34])\.(0|[1-9]\d*)$/.exec(version)
- return !!m&&Number(m[2])<=(m[1]==='3'?26:patch84?Number(patch84[1]):3)
+ return !!m&&Number(m[2])<=(m[1]==='3'?26:patch84?Number(patch84[1]):12)
 }
 const wakeFields053=new Set(['version','at','targetAt','tag','fast','peer','auto535','returned','snapshot','direct562','skip','maintenance570','interaction570','before812','stat812'])
 export function packWake(w:any,anchor:number){
@@ -168,6 +190,7 @@ export const get=(key:string)=>{
 }
 
 export const put=(key:string,v:any)=>{
+ if(scope061&&key==='requestChoice525')delete scope061.choice
  if(key.startsWith('wake500')&&Array.isArray(v)){
    const anchor=v[0]?.at||0
    vault.set(storage504(wakeKey(key)),JSON.stringify({version:radarVersion,anchor,rows:v.map(w=>packWake(w,anchor))}))
@@ -203,7 +226,26 @@ export async function within<T>(work:Promise<T>,end:number):Promise<T|undefined>
 export const memo=(key:string,value:any)=>{try{put(key,value);return true}catch{return false}}
 export const recent=(at:any,age:number)=>Number.isFinite(at)&&at<=Date.now()&&Date.now()-at<age
 export const scopeKey=(st:any)=>JSON.stringify([st?.activeProfile,st?.flowMode,st?.globalPolicy?.name??st?.globalPolicy??st?.policy])
-export const selection=(rows:any[])=>JSON.stringify(rows.map(r=>[r.name,r.selected]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))
+// One bounded entry per frame. The same rows may be edited in place.
+let selection061:{rows:any[],pairs:any[][],value:string}|undefined
+export function selection(rows:any[]){
+ const hit=selection061
+ if(hit&&hit.rows===rows&&hit.pairs.length===rows.length){
+   let same=true
+   for(let i=0;i<rows.length;i++){
+     const r=rows[i],p=hit.pairs[i]
+     if(!r||r.name!==p[0]||r.selected!==p[1]){same=false;break}
+   }
+   if(same)return hit.value
+ }
+ const pairs=rows.map(r=>[r.name,r.selected])
+ const cache=decoded740&&rows.length>1&&rows.length<=512&&Object.keys(pairs).length===rows.length&&
+   pairs.every(([n,v])=>typeof n==='string'&&(v==null||typeof v==='string'))
+ const value=JSON.stringify((cache?pairs.slice():pairs).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))
+ if(cache)selection061={rows,pairs,value}
+ return value
+}
+
 
 export function versioned(key:string){
   const row=get(key)

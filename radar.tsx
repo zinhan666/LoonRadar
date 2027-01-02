@@ -4,7 +4,7 @@ import {Base532Intent} from './app_intents'
 
 import { get, memo as save812, radarLabel, controls531, maintenanceOn, openTap, period523, tunnelBadge } from './storage'
 import * as Runtime from 'scripting'
-import { Path2D,PathShape,HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Capsule,RoundedRectangle,Path,Script } from 'scripting'
+import { HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Capsule,RoundedRectangle,Path,Script } from 'scripting'
 import { display500, relative491} from './client'
 
 type Tone811={light:`#${string}`,dark:`#${string}`}
@@ -25,23 +25,7 @@ const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
 // StyledText.foregroundColor accepts Color only (not DynamicShapeStyle).
 // Inherit theme500 dynamic ShapeStyle from parent <Text foregroundStyle>,
 // and use adaptive semantic Color tokens for contrasting spans.
-const styledInk813='label' as const
-function staticPath813(build:(path:Path2D)=>void){
-  try{
-    const Ctor=typeof Path2D==='function'?Path2D:(Runtime as any).Path2D
-    if(typeof Ctor!=='function')return undefined
-    const path=new Ctor()
-    build(path)
-    return path
-  }catch{return undefined}
-}
-function textWidth813(text:string,font:number){
-  let units=0
-  for(const c of text){
-    units+=/[il1.,: ·|]/.test(c)?.38:/[a-z0-9\-~≈]/.test(c)?.62:/[A-Z]/.test(c)?.78:/[\u0020-\u007e]/.test(c)?.68:1.05
-  }
-  return units*font
-}
+const styledInk813=ink
 // Use the former header divider's slot for freshness, independent of VPN uptime.
 export function freshnessDot47(tint:Tone811){
   return <Capsule frame={{width:5,height:5}} fill={tint}/>
@@ -67,14 +51,6 @@ export function cityLabel(city:string) {
   const location=city.slice(3).trim().replace(/^Tokyo$/i,'东京').replace(/^Osaka$/i,'大阪').replace(/^Taipei$/i,'台北').replace(/^Los Angeles$/i,'洛杉矶')
   const label=names[code]||code
   return flag+' '+label+(location&&location!==label&&!/^(Hong Kong|Singapore|Macao)$/i.test(location)?' · '+location:'')
-}
-function shortISP(ip:any) {
-  const full=ip?.isp
-  if(!full || full==='未知') return ip?.asn||'—'
-  if(full.length<=11) return full
-  if(ip.asn) return ip.asn
-  const words=full.replace(/\b(Limited|Ltd|Inc|LLC|Corporation|Company|Co)\b[.,]?/gi,'').trim().split(/\s+/)
-  return words.length>1 ? words.map((w:string)=>w[0]).join('').slice(0,8).toUpperCase() : full
 }
 // Native shape styles do not require a background view. All foreground
 // children, dynamic colors, spacing and hit rectangles are preserved.
@@ -133,28 +109,6 @@ export function statistics558(p:{aggregate:boolean,connected:boolean,download:st
 export function purityTint558(score:number|null|undefined,old:boolean):Tone811{
   return old||score==null?muted:score<50?red:score<70?amber:score<90?{light:'#107383',dark:'#63CFDC'}:green
 }
-function gauge(score:number|null|undefined,old=false,light=false) {
-  if(typeof score!=='number'||!Number.isFinite(score)||score<0||score>100)score=null
-  const tint=purityTint558(score,old)
-  const arc=(part:number,color:any)=>{
-    const build=(path:any)=>{
-      for(let i=0;i<=24;i++){
-        const t=Math.PI*part*i/24,pt={x:29.5-25*Math.cos(t),y:29.5-25*Math.sin(t)}
-        if(i)path.addLine(pt);else path.move(pt)
-      }
-    }
-    const shape=staticPath813(build)
-    return <PathShape frame={{width:59,height:38}} fill="clear" stroke={{shapeStyle:color,strokeStyle:{lineWidth:4.5,lineCap:'round'}}} {...(shape?{path:shape}:{draw:build})}/>
-  }
-  return <ZStack frame={{width:59,height:38}}>
-    {light||score===100?null:arc(1,{light:'#CED8E6',dark:'#566078'})}
-    {!light&&score!=null&&score>0?arc(Math.min(1,score/100),tint):null}
-    <VStack spacing={0} offset={{x:0,y:4}}>
-      <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={tint}>{String(score??'—')}</Text>
-      <Text font={8} foregroundStyle={muted}>纯净度估算</Text>
-    </VStack>
-  </ZStack>
-}
 // Natural Earth vectors with optional precomputed ETOPO1 land and ocean tints.
 // The ISO index and the filename come from the bundled atlas, never a user-supplied path.
 declare const FileManager:any
@@ -203,181 +157,8 @@ export function world836(profile:any,width:number,height=width*90/(110*1.13)){
  const source=profile.skin==='light'||profile.skin==='dark'?file(profile.skin):{light:file('light'),dark:file('dark')}
  return <Image filePath={source} renderingMode="original" resizable aspectRatio={{contentMode:"fill"}} frame={{width,height}} clipped/>
 }
-// One passive atlas layer. Decode exactly the same clipped paths as the native
-// renderer. Palette indices are shared across both appearances. There are no
-// labels, identifiers, user measurements or external images in this layer.
-type Pen813={move:(p:Point813)=>void,addLine:(p:Point813)=>void,addQuadCurve:(p:Point813,c:Point813)=>void}
-type Point813={x:number,y:number}
-type Color813=string|{light:string,dark:string}
-type Paint813=(path:(p:Pen813)=>void,fill:Color813,stroke:Color813,width:number)=>void
-function tile813(w:number,h:number,dx:number,dy:number,sea:Color813,draw:(paint:Paint813)=>void){
-  const width=Math.round(w*2),height=Math.round(h*2)
-  if(!(width>=80&&height>=80&&width<=540&&height<=260&&width*height<=123000))return
-  // 2x2 coverage at 2 pixels/point. Max 492000 bytes. A separate output has
-  // only one byte per pixel. The atlas is never redrawn
-  // on a cache hit. No asynchronous image renderer or JS timer is needed.
-  const W=width*2,H=height*2,kx=W/w,ky=H/h,start=Date.now()
-  const mask=new Uint8Array(W*H)
-  const colors:Color813[]=[sea]
-  const index=(c:Color813)=>{
-    if(c==='clear')return -1
-    let n=colors.indexOf(c)
-    if(n<0)n=colors.push(c)-1
-    if(n>=16)throw Error('色板')
-    return n
-  }
-  let edges=0
-  draw((path,fill,stroke,size)=>{
-    if(Date.now()-start>100)throw Error('地形时间')
-    const f=index(fill),s=index(stroke),r=size*(kx+ky)*.25
-    // Use half-open scanline intersections and the nonzero winding rule.
-    const bins:number[][]=[],lines:number[]=[]
-    let x=0,y=0,ox=0,oy=0,open=false
-    function line(u:number,v:number,close=false){
-      if(++edges>12000)throw Error('地形容量')
-      if(!close&&s>=0)lines.push(x,y,u,v)
-      if(f>=0&&y!==v){
-        const lo=Math.max(0,Math.ceil(Math.min(y,v)-.5)),hi=Math.min(H,Math.ceil(Math.max(y,v)-.5))
-        const m=(u-x)/(v-y)
-        for(let j=lo;j<hi;++j){
-          const a=Math.min(W,Math.max(0,Math.ceil(x+(j+.5-y)*m-.5)))
-          ;(bins[j]||(bins[j]=[])).push(2*a+(v>y?1:0))
-        }
-      }
-      x=u;y=v
-    }
-    const end=()=>{if(open&&f>=0&&(x!==ox||y!==oy))line(ox,oy,true)}
-    path({
-      move(p){end();x=ox=kx*(p.x+dx);y=oy=ky*(p.y+dy);open=true},
-      addLine(p){line(kx*(p.x+dx),ky*(p.y+dy))},
-      addQuadCurve(p,c){
-        const a=x,b=y,u=kx*(p.x+dx),v=ky*(p.y+dy)
-        const cx=kx*(c.x+dx),cy=ky*(c.y+dy)
-        const n=Math.min(32,Math.ceil(Math.sqrt(Math.max(Math.abs(a-2*cx+u),Math.abs(b-2*cy+v)))))
-        for(let j=1;j<n;++j){
-          const t=j/n,q=1-t
-          line(q*q*a+2*q*t*cx+t*t*u,q*q*b+2*q*t*cy+t*t*v)
-        }
-        line(u,v)
-      }
-    })
-    end()
-    if(f>=0)bins.forEach((xs,j)=>{
-      xs.sort((a,b)=>a-b)
-      let winding=0,last=0
-      for(const edge of xs){
-        const i=edge>>1
-        if(winding&&i>last)mask.fill(f,j*W+last,j*W+i)
-        winding+=edge&1?1:-1
-        last=i
-      }
-    })
-    // Each segment is a capsule. The union gives round caps and joins.
-    for(let i=0;i<lines.length;i+=4){
-      const a=lines[i],b=lines[i+1],u=lines[i+2],v=lines[i+3]
-      const lo=Math.max(0,Math.ceil(Math.min(a,u)-r-.5)),hi=Math.min(W-1,Math.floor(Math.max(a,u)+r-.5))
-      const top=Math.max(0,Math.ceil(Math.min(b,v)-r-.5)),bottom=Math.min(H-1,Math.floor(Math.max(b,v)+r-.5))
-      const vx=u-a,vy=v-b,R=r*r,d=vx*vx+vy*vy
-      for(let j=top;j<=bottom;j++){
-        const py=j+.5-b
-        for(let m=lo;m<=hi;m++){
-          const px=m+.5-a,t=d?Math.max(0,Math.min(1,(px*vx+py*vy)/d)):0
-          const ex=px-t*vx,ey=py-t*vy
-          if(ex*ex+ey*ey<=R)mask[j*W+m]=s
-        }
-      }
-    }
-  })
-  if(colors.length<=1)return
-  // The common solid colors stay at their own indices. Mix only boundary
-  // pixels and reuse palette entries for all permutations of four samples.
-  const codes:number[]=colors.map((_,i)=>i*0x1111)
-  const blends=new Map<number,number>()
-  // Reuse the coverage mask. Each result is stored after reading its four
-  // source samples. The output index never exceeds the second source byte.
-  const scan=mask.subarray(0,(width+1)*height)
-  for(let j=0;j<height;j++){
-    for(let i=0,p=j*W*2,o=j*(width+1)+1;i<width;i++,p+=2,o++){
-      let a=mask[p],b=mask[p+1],c=mask[p+W],d=mask[p+W+1]
-      if(a===b&&a===c&&a===d){scan[o]=a;continue}
-      let t:number
-      if(a>b){t=a;a=b;b=t}
-      if(c>d){t=c;c=d;d=t}
-      if(a>c){t=a;a=c;c=t}
-      if(b>d){t=b;b=d;d=t}
-      if(b>c){t=b;b=c;c=t}
-      const key=(a<<12)|(b<<8)|(c<<4)|d
-      let id=blends.get(key)
-      if(id==null){
-        if(codes.length===256)id=b===c||a===b?b:c
-        else{ id=codes.push(key)-1;blends.set(key,id) }
-      }
-      scan[o]=id
-    }
-    // The first filter byte overlaps the top-left source sample.
-    scan[j*(width+1)]=0
-  }
-  const palette=(dark:boolean)=>{
-    const rgb=colors.map(v=>parseInt((typeof v==='string'?v:dark?v.dark:v.light).slice(1),16))
-    const out=new Uint8Array(3*codes.length)
-    codes.forEach((q,i)=>{
-      for(let j=0;j<3;j++){
-        const ch=(k:number)=>(rgb[(q>>k)&15]>>((2-j)*8))&255
-        out[i*3+j]=(ch(0)+ch(4)+ch(8)+ch(12)+2)>>2
-      }
-    })
-    return out
-  }
-  return png813(width,height,scan,palette(false),palette(true),mask)
-}
-// An indexed PNG with at most two stored DEFLATE blocks. Bounded memory,
-// no dependency on the host's compression wrapper. The second appearance
-// differs only in PLTE. The pixel stream and all other chunks are identical.
-function png813(w:number,h:number,scan:Uint8Array,light:Uint8Array,dark:Uint8Array,work:Uint8Array){
-  const size=scan.length
-  // Raw blocks use the disjoint tail of the same mask. Keep each final
-  // PNG on its own exact-length buffer when crossing the native boundary.
-  const limit=size*2+6+5*Math.ceil(size/65535)
-  if(limit>work.length)throw Error('地形尺寸')
-  const raw=work.subarray(size,limit)
-  raw[0]=120;raw[1]=1
-  let p=2,a=1,b=0
-  for(let i=0;i<size;){
-    const n=Math.min(size-i,65535)
-    raw[p++]=i+n===size?1:0
-    raw[p++]=n;raw[p++]=n>>8;raw[p++]=~n;raw[p++]=~n>>8
-    raw.set(scan.subarray(i,i+n),p);p+=n
-    for(const end=i+n;i<end;i++){
-      a+=scan[i];if(a>=65521)a-=65521
-      b+=a;if(b>=65521)b-=65521
-    }
-  }
-  raw[p++]=b>>8;raw[p++]=b;raw[p++]=a>>8;raw[p++]=a
-  const table=new Uint32Array(256)
-  for(let i=0;i<256;i++){
-    let c=i
-    for(let j=0;j<8;j++)c=(c>>>1)^(c&1?0xedb88320:0)
-    table[i]=c
-  }
-  let out=new Uint8Array(8+4*12+13+light.length+raw.length)
-  out.set([137,80,78,71,13,10,26,10]);p=8
-  const u32=(v:number)=>{out[p++]=v>>>24;out[p++]=v>>>16;out[p++]=v>>>8;out[p++]=v}
-  const chunk=(name:string,body:Uint8Array)=>{
-    u32(body.length)
-    const start=p
-    for(let i=0;i<4;i++)out[p++]=name.charCodeAt(i)
-    out.set(body,p);p+=body.length
-    let c=-1
-    for(let i=start;i<p;i++)c=(c>>>8)^table[(c^out[i])&255]
-    u32(~c)
-  }
-  chunk('IHDR',new Uint8Array([0,0,w>>8,w,0,0,h>>8,h,8,3,0,0,0]))
-  const pos=p
-  chunk('PLTE',light);chunk('IDAT',raw);chunk('IEND',new Uint8Array(0))
-  const first=out
-  out=first.slice();p=pos;chunk('PLTE',dark)
-  return {light:first,dark:out}
-}
+export type Atlas061=NonNullable<ReturnType<typeof atlasEntry550>>
+type Raster061=typeof import('./map_raster').raster061
 // Static terrain only. No text, link, user data or interaction in these files.
 // A failed load can be diagnosed without recording a system path or error text.
 const stamp812=(s:string)=>{
@@ -414,7 +195,7 @@ function tileView058(image:any,track810:any,canvas:number,h:number,offset:{x:num
    </ZStack>:null
  }
 
-function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,note?:any){
+function plate813(key:string,skin:string,make:()=>ReturnType<Raster061>,note?:any){
   const retrySlot=note?.key823?'manual451.tileBackoff823':'manual451.tileBackoff813'
   let failed='',stage='接口'
   try{
@@ -558,7 +339,7 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
 }
 
 // A fixed logical crop avoids a widget-side size write. Only the foreground prepares tiles.
-export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false,displayHeight=0){
+export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false,displayHeight=0,raster?:Raster061){
  try{
    if(!ip||profile?.style!=='map')return null
    const hint=hint058(ip,profile)
@@ -588,352 +369,38 @@ export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historica
    // a city label must not invalidate an identical projection.
    const track={displayWidth,displayHeight,hint058:hint,entries058:entries,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
      legacy835:!profile.region&&ip.city?JSON.stringify([1,entry.key,ip.code,ip.city,profile.region]):'',read823:!prepare}
-   const render=(skin:string,options:any)=>region550(entry,110,90,skin,false,'',historical?1:0,0,true,true,true,options,0,true)
+   const render=(skin:string,options:any)=>region550(entry,skin,options,historical,raster)
    // Legacy forced skins may contain two identical images. Never promote
    // those pairs to automatic appearance, even when switching themes.
-   const view=render('auto',{...track,selected059:profile.skin})
-   if(view||profile.skin==='auto')return view
+   // New palette needs a new PNG identity. Never promote a legacy
+   // tile to the new identity. Older images remain a read-only fallback.
+   const view=render('auto',{...track,key823:JSON.stringify([2,entry.key,ip.code,'',profile.region]),legacy835:'',selected059:profile.skin})
+   if(view)return view
+   const prior=render('auto',{...track,read823:true,selected059:profile.skin})
+   if(prior||profile.skin==='auto')return prior
    return render(profile.skin,{...track,read823:true})
  }catch{return null}
 }
-function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false,simplifyNative807=false,flat810=false,track810?:any,atlas813=1,packed810=false){
- const ink=(light:string,dark:string):any=>skin==='light'?light:skin==='dark'?dark:{light,dark}
- const land=ink('#D4E9D4','#224140'),town=ink('#F4F1E9','#33475B'),sea=ink('#ABD8F4','#0D263D')
- const coast=ink('#78B4D1','#4A8297'),road=ink('#FFFFFF','#91AFC4'),casing=ink('#BC945A','#172E41')
- // All layers, text and status markers share one square projection and one crop.
- // The half-map blends into the left pane. Anchor the marker to the visible half.
- const canvas=half?w*1.13:w
- let dw=focus?Math.max(w,h):Math.max(w*(half?1.29:1.24),h*1.12)
+function region550(data:Atlas061,skin:string,track810:any,historical:boolean,raster?:Raster061){
+ const w=110,h=90,canvas=w*1.13
+ let dw=Math.max(w*1.29,h*1.12)
  // A lone small island can lie outside the short axis of a wide crop.
  // Keep a coastline point in view and let the existing sea fill the sides.
- if(half&&data.land&&data.land.length<=96&&!data.land.includes('{')&&!data.urban&&!data.lakes&&!data.water&&!data.divisions&&!data.rail&&!data.roads){
+ if(data.land&&data.land.length<=96&&!data.land.includes('{')&&!data.urban&&!data.lakes&&!data.water&&!data.divisions&&!data.rail&&!data.roads){
    const y=((data.land.charCodeAt(1)-33&7)<<6)|(data.land.charCodeAt(2)-33)
    dw=Math.min(dw,Math.max(h*1.12,h*.38/Math.abs(y/511-.5)))
  }
  const dh=dw
- const shift=focus?undefined:{x:w*(half?.0765:.105),y:h*.048}
- const offset=shift||{x:0,y:0}
- // A run outside a common clip edge cannot affect the visible polygon or
- // winding. Keep its two end pairs intact for the neighbouring quadratics.
- const unit=dw/511
- const x0=((dw-canvas)/2-offset.x-3)/unit,x1=x0+(canvas+6)/unit
- const y0=((dh-h)/2-offset.y-3)/unit,y1=y0+(h+6)/unit
- const trim=(run:string)=>{
-   let edge=0,first=0,copy=0,out=''
-   for(let i=0;i<=run.length;i+=3){
-     const a=run.charCodeAt(i)-33,b=run.charCodeAt(i+1)-33
-     const x=(a<<3)|(b>>3),y=((b&7)<<6)|(run.charCodeAt(i+2)-33)
-     const side=i===run.length?0:(x<x0?1:x>x1?2:0)|(y<y0?4:y>y1?8:0)
-     if(edge&side){edge&=side;continue}
-     if(edge){
-       if(!first&&i===run.length)return ''
-       if(i-first>12){out+=run.slice(copy,first+6);copy=i-6}
-     }
-     edge=side;first=i
-   }
-   return copy?out+run.slice(copy):run
- }
- let NativePath:any
- try{if(typeof Runtime!=='undefined')NativePath=(Runtime as any).Path2D}catch{}
- let paint813:Paint813|undefined
- let collecting810=false
- const vectors810:{d:string,fill:any,stroke:any,lineWidth:number}[]=[]
- const paths=new Map<string,any>()
- const layer=(path:string,fill:any,stroke:any,lineWidth:number)=>{
-  if(!path)return null
-  const draw=(p:any)=>{
-   const step=3,band=path===data.depth||path===data.relief
-   const curves=typeof p.addQuadCurve==='function'
-   // Replace only near-straight quadratic arcs in both native half-maps.
-   // Keep endpoints and drawing order, including closed contours. A control
-   // within 0.64 pt of the chord bounds the arc deviation to 0.32 pt.
-   const slim=simplifyNative807&&half&&curves
-   // Bound the precision of the native half-map command stream only.
-   // Compute clipping and the quadratic/line decision on full precision.
-   const emit=(v:{x:number,y:number})=>slim?
-     {x:Math.round(v.x*1000)/1000,y:Math.round(v.y*1000)/1000}:v
-   // Pair only neighbouring segments within a single contour. Control
-   // points inside this strip bound both Béziers by the convex hull rule.
-   let anchor:any,tail:any,control:any
-   const flush809=()=>{
-     if(!tail)return
-     if(control)p.addQuadCurve(tail,control);else p.addLine(tail)
-     anchor=tail;tail=control=undefined
-   }
-   const segment809=(to:any,c?:any)=>{
-     if(!slim){if(c)p.addQuadCurve(to,c);else p.addLine(to);return}
-     if(tail){
-       const dx=to.x-anchor.x,dy=to.y-anchor.y,len=dx*dx+dy*dy
-       let previous=0
-       const inside=(q:any)=>{
-         if(!q)return true
-         const u=q.x-anchor.x,v=q.y-anchor.y,s=u*dx+v*dy,d=u*dy-v*dx
-         if(s<previous||s>len||d*d>.1225*len)return false
-         previous=s;return true
-       }
-       if(len>0&&inside(control)&&inside(tail)&&inside(c)){
-         p.addLine(to);anchor=to;tail=control=undefined;return
-       }
-       flush809()
-     }
-     tail=to;control=c
-   }
-   let start:any
-   for(const raw of path.split('{')){
-    const run=trim(raw)
-    let prev:any=null
-    for(let j=0;j<run.length;j+=step){
-    const a=run.charCodeAt(j)-33,b=run.charCodeAt(j+1)-33
-    const x=((a<<3)|(b>>3))/511,y=(((b&7)<<6)|(run.charCodeAt(j+2)-33))/511
-    const v={x:x*dw,y:y*dh}
-    if(!prev){anchor=emit(v);p.move(anchor);start=v}
-    else if(!curves)p.addLine(v)
-    else {
-      // One quadratic per vertex. Leave the clipped edges and long segments straight.
-      const close=band||Math.abs(prev.x-v.x)+Math.abs(prev.y-v.y)<dw*.088
-      const edge=prev.x===0||prev.x===dw||prev.y===0||prev.y===dh
-      const t=j===step||edge||!close?0:band?.5:.44
-      if(t){
-        const end={x:prev.x+(v.x-prev.x)*t,y:prev.y+(v.y-prev.y)*t}
-        let line=false
-        if(slim){
-          const dx=end.x-start.x,dy=end.y-start.y,vx=prev.x-start.x,vy=prev.y-start.y
-          const len=dx*dx+dy*dy,cross=vx*dy-vy*dx,dot=vx*dx+vy*dy
-          line=len>0&&dot>=0&&dot<=len&&cross*cross<=.4096*len
-        }
-        segment809(emit(end),line?undefined:emit(prev))
-        start=end
-      }else if(j>step){segment809(emit(prev));start=prev}
-      if(j+step===run.length)segment809(emit(v))
-    }
-    prev=v
-    }
-    flush809()
-   }
-  }
-  if(paint813){paint813(draw,fill,stroke,lineWidth);return null}
-  if(collecting810){
-    let d=''
-    const point=(v:any)=>Math.round((v.x+(canvas-dw)/2+offset.x)*10)+' '+Math.round((v.y+(h-dh)/2+offset.y)*10)
-    if(path===data.roads&&stroke===road&&vectors810.length&&vectors810[vectors810.length-1].stroke===casing)d=vectors810[vectors810.length-1].d
-    else draw({move:(p:any)=>{d+='M'+point(p)},addLine:(p:any)=>{d+='L'+point(p)},
-      addQuadCurve:(p:any,c:any)=>{d+='Q'+point(c)+' '+point(p)}})
-    if(d)vectors810.push({d,fill,stroke,lineWidth})
-    return null
-  }
-  let shape=paths.get(path)
-  if(!shape&&typeof NativePath==='function'){
-    try{
-      const value=new NativePath()
-      if(typeof value.addQuadCurve==='function'){
-        draw(value);paths.set(path,value);shape=value
-      }else NativePath=undefined
-    }catch{NativePath=undefined}
-  }
-  return <PathShape frame={{width:dw,height:dh}} offset={shift} fill={fill}
-     stroke={{shapeStyle:stroke,strokeStyle:{lineWidth,lineCap:'round',lineJoin:'round'}}}
-     {...(shape?{path:shape}:{draw})}/>
- }
- const size=focus?15:10.5
- const pin=history===2?'#8495AB':history===1?'#E8932D':'#06B682'
- const glow=history?pin:'#16CA94'
- const halo=(alpha:number):`rgba(${number},${number},${number},${number})`=>history===2?
-   `rgba(132,149,171,${alpha})`:history?`rgba(232,147,45,${alpha})`:`rgba(22,202,148,${alpha})`
- const geo=ink('#3E6370','#C2D8E6')
- const labels=()=>{
-  const placed:{x:number,y:number,r:number}[]=[],text:any[]=[]
-  const font=focus?10:half&&w>=155?8:7.5
-  if((!data.names&&!half)||!focus&&canvas<138)return null
-  for(const item of data.names.split(';').slice(0,6)){
-   const [name,a,b]=item.split(',')
-   if(!/^[A-Za-z\u3400-\u9fff]{1,10}$/.test(name)||!/^\d{1,3}$/.test(a)||!/^\d{1,3}$/.test(b))continue
-   const cx=(+a/511-.5)*dw+offset.x,cy=(+b/511-.5)*dh+offset.y
-   const limit=(focus?.235:.5)*h-font
-   const r=font*name.length*(/^[A-Za-z]/.test(name)?.31:.5)+2
-   // Never move the marker. Allow a short label to clear the live controls.
-   if(cx-r<(focus?-.47:half?-.34:-.245)*canvas)continue
-   const x=textEnd?Math.max(cx,textEnd-w/2+r):cx
-   if(x-cx>font*2||x+r>.479*canvas)continue
-   let y=Math.max(-limit,Math.min(limit,cy))
-   if(Math.abs(y-cy)>6)continue
-   if(textEnd){
-     // A label nudged right may need one line above or below a neighbour.
-     if(x>cx&&Math.abs(x-offset.x)<r+size&&Math.abs(y-offset.y)<12)
-       y=offset.y+(cy<offset.y?-12.1:12.1)
-     for(const v of placed)if(Math.abs(v.x-x)<r+v.r+3&&Math.abs(v.y-y)<font+5)
-       y=v.y+(y<v.y?-1:1)*(font+5.1)
-     if(Math.abs(y)>limit||Math.abs(y-cy)>font+5)continue
-   }
-   if(Math.abs(x-offset.x)<r+size&&Math.abs(y-offset.y)<(focus&&caption?35:12))continue
-   if(placed.some(v=>Math.abs(v.x-x)<r+v.r+3&&Math.abs(v.y-y)<font+5))continue
-   placed.push({x,y,r})
-   text.push(<Text key={item} font={font} fontWeight="semibold" lineLimit={1} foregroundStyle={geo} offset={{x,y}}>{name}</Text>)
-   if(placed.length===(focus?4:3))break
-  }
-  if(!text.length&&half&&data.level==='城市示意'&&/^[A-Za-z\u3400-\u9fff ]{1,14}$/.test(caption)){
-    return <Text font={font} fontWeight="semibold" lineLimit={1} foregroundStyle={geo}
-      offset={{x:offset.x,y:offset.y+18}}>{caption}</Text>
-  }
-  return text
- }
- // Draw only the fixed atlas in a tightly bounded local image. Keep labels,
- // tap targets, annotation, dynamic clock and gradient in their native views.
- const terrain810=()=>[
-   layer(data.depth,ink('#99CEEE','#0A2035'),'clear',0),
-   layer(data.land,land,coast,focus?.8:.58),
-   layer(data.relief,ink('#B7DCBD','#2D504A'),'clear',0),
-   layer(data.urban,town,ink('#E2E4D6','#394F5C'),.31),
-   layer(data.lakes,sea,coast,focus?.65:.4),
-   layer(data.water,'clear',ink('#79BFEB','#437D9E'),focus?1.35:.9),
-   layer(data.divisions,'clear',ink('#B2BEAE','#506667'),focus?.75:.45),
-   layer(data.rail,'clear',ink('#ACA6A0','#62798E'),focus?.75:.51),
-   layer(data.roads,'clear',casing,focus?1.85:1.38),
-   layer(data.roads,'clear',road,focus?1.05:.74)
- ]
- // Reuse immutable local atlas fragments. No IP, label, node, timestamp or
- // user text is encoded. Keep at most six light/dark pairs. If space is
- // unavailable use the identical inline graphic, never replace another tile.
- // Only cache the last immutable atlas pair. Never cache the view, labels,
- // marker, actions or user data. Verify both files before reusing their paths.
- const head='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(canvas*2)+'" height="'+Math.round(h*2)+'" viewBox="0 0 '+Math.round(canvas*10)+' '+Math.round(h*10)+'" preserveAspectRatio="none">'
- const key812='manual451.atlas812'
- const local810=(key:string,source?:string|{light:string,dark:string})=>{
-   try{
-     const fm=typeof FileManager==='undefined'?(Runtime as any).FileManager:FileManager
-     const root=fm?.appGroupDocumentsDirectory
-     if(!root||!fm.isLinkSync||!fm.readDirectorySync)return
-     const dir=Path.join(root,'LoonRadar504-Atlas810')
-     if(!fm.existsSync(dir))fm.createDirectorySync(dir,false)
-     if(fm.isLinkSync(dir)||!fm.isDirectorySync(dir))return
-     if(!source){
-       const old=get(key812)
-       if(old?.key!==key)return
-       const check=(tag:string)=>{
-         if(typeof tag!=='string'||!/^[a-f0-9]{1,8}-[1-9]\d{0,4}\.svg:[a-f0-9]{1,8}$/.test(tag))return
-         const path=Path.join(dir,tag.split(':')[0])
-         if(!fm.existsSync(path)||fm.isLinkSync(path)||!fm.isFileSync(path))return
-         const value=fm.readAsStringSync(path)
-         if(value&&value.length<=32768&&value.startsWith(head)&&stamp812(value)===tag&&/^(<path d="[MLQZ0-9., -]+" fill="(none|#[a-fA-F0-9]{6})" stroke="(none|#[a-fA-F0-9]{6})" stroke-width="[0-9]+" stroke-linecap="round" stroke-linejoin="round"\/>)+<\/svg>$/.test(value.slice(head.length)))return path
-       }
-       const light=check(old.light),dark=light&&check(old.dark)
-       if(light&&dark)return {light,dark}
-       return
-     }
-     const file=(value:string,tag:string)=>{
-       const name=tag.split(':')[0]
-       const path=Path.join(dir,name)
-       if(!fm.existsSync(path)){
-         if(fm.readDirectorySync(dir,false).length>=12)return
-         fm.writeAsStringSync(path,value)
-       }
-       if(!fm.isLinkSync(path)&&fm.isFileSync(path)&&fm.readAsStringSync(path)===value)return path
-     }
-     if(typeof source==='string')return file(source,stamp812(source))
-     const l=stamp812(source.light),d=stamp812(source.dark)
-     const light=file(source.light,l),dark=light&&file(source.dark,d)
-     if(light&&dark){
-       const old=get(key812)
-       if(key&&(!old?.at||old.at>Date.now()||old.at<Date.now()-60000)&&
-          (old?.key!==key||old.light!==l||old.dark!==d))save812(key812,{key,light:l,dark:d,at:Date.now()})
-       return {light,dark}
-     }
-   }catch{}
- }
- const background810=()=>{
-   if(flat810&&half&&!focus&&canvas>0&&h>0&&canvas<=360&&h<=260){
-     try{
-       if(track810)track810.path813=true
-       if(atlas813===2)return terrain810()
-       const crop=[1,canvas,h,dw,dh,offset.x,offset.y,simplifyNative807,
-         data.land,data.urban,data.lakes,data.water,data.roads,data.rail,data.divisions,data.relief,data.depth]
-       if(atlas813===0){
-         // Keep labels, gradients, time, controls and measured counts native.
-         // Reuse a tile only across identical projections and appearances.
-         const before=Date.now()
-         if(track810?.legacy835)track810.priorKey835=()=>stamp812(JSON.stringify([...crop,skin,track810.legacy835]))
-         const tile=plate813(stamp812(JSON.stringify(track810?.key823?[...crop,skin,track810.key823]:[...crop,skin])),skin,()=>
-           tile813(canvas,h,(canvas-dw)/2+offset.x,(h-dh)/2+offset.y,sea,paint=>{
-             paint813=paint
-             try{terrain810()}finally{paint813=undefined}
-           }),track810)
-         if(track810)track810.tileMs813=Math.max(0,Date.now()-before)
-         if(tile){
-           const image=<Image filePath={tile.paths} renderingMode="original" resizable frame={{width:track810?.displayWidth||canvas,height:track810?.displayWidth?track810.displayWidth*h/canvas:h}}/>
-           if(image){
-             if(track810){track810.tile813=true;track810.warm813=tile.warm}
-             return image
-           }
-         }
-       }
-       if(track810?.key823)return null
-       const SVG=(Runtime as any).SVG
-       if(SVG){
-         const key=skin==='light'||skin==='dark'?'':stamp812(JSON.stringify(crop))
-         const warm=key?local810(key):undefined
-         if(warm){
-           const image=<SVG filePath={warm} renderingMode="original" resizable frame={{width:canvas,height:h}}/>
-           if(image){
-             if(track810){track810.warm812=true;track810.local810=true;track810.svg810=true}
-             return image
-           }
-         }
-         if(track810?.stage813==='余量有限')return terrain810()
-         collecting810=true
-         terrain810()
-         const code=(mode:'light'|'dark')=>{
-           const color=(v:any)=>v==='clear'?'none':typeof v==='string'?v:v[mode]
-           const tags=vectors810.map(({d,fill,stroke,lineWidth})=>
-             '<path d="'+d+'" fill="'+color(fill)+'" stroke="'+color(stroke)+'" stroke-width="'+Math.round(lineWidth*10)+'" stroke-linecap="round" stroke-linejoin="round"/>').join('')
-           return head+tags+'</svg>'
-         }
-         const light=code('light')
-         if(vectors810.length&&light.length<=32768&&!/NaN|Infinity/.test(light)){
-           const source=skin==='light'?light:skin==='dark'?code('dark'):{light,dark:code('dark')}
-           const filePath=local810(key,source)
-           if(track810)track810.local810=!!filePath
-           const image=<SVG {...(filePath?{filePath}:{code:source})} renderingMode="original" resizable frame={{width:canvas,height:h}}/>
-           if(image){if(track810)track810.svg810=true;return image}
-         }
-       }
-     }catch{}finally{collecting810=false}
-   }
-   return track810?.key823?null:terrain810()
- }
- if(track810?.key823){
-   const image=background810()
-   return tileView058(image,track810,canvas,h,offset,pin,halo)
- }
- // Cached PNGs use their own edge wash and never need two vector gradients.
- // Fade to the host surface even when the user overrides the map appearance.
- const veil=(alpha:number)=>focus?{light:'rgba(241,245,250,'+alpha+')',dark:'rgba(13,21,34,'+alpha+')'}:
-    {light:'rgba(255,255,255,'+alpha+')',dark:'rgba(23,34,51,'+alpha+')'}
- const stops=focus?h>450?[[0,1],[.13,.98],[.24,.63],[.34,.04],[.64,.04],[.79,.95],[1,1]]:
-   [[0,1],[.21,.97],[.34,.08],[.59,.07],[.73,.97],[1,1]]:
-   half?[[0,1],[.066,.988],[.094,.965],[.127,.886],[.16,.76],[.221,.447],[.279,.16],[.336,.043],[.41,0],[1,0]]:
-   [[0,1],[.20,1],[.29,.97],[.36,.76],[.48,.16],[.63,0],[1,0]]
- const fade=(mode:'light'|'dark')=>({gradient:stops.map(([location,a])=>({location,color:veil(a)[mode]})),
-   startPoint:focus?'top':'leading',endPoint:focus?'bottom':'trailing'})
- const gradient:any={light:fade('light'),dark:fade('dark')}
- return <ZStack frame={{width:canvas,height:h}} clipShape={{type:'rect',cornerRadius:0}}>
-  <RoundedRectangle cornerRadius={0} fill={sea} frame={{width:canvas,height:h}}/>
-  {background810()}
-  <RoundedRectangle cornerRadius={0} fill={gradient} frame={{width:canvas,height:h}}/>
-  {labels()}
-  {packed810&&!focus?
-   <Capsule frame={{width:25,height:25}} offset={offset} fill={{
-     center:'center',startRadius:0,endRadius:12.5,stops:[
-       {location:0,color:pin},{location:.26,color:pin},{location:.26,color:'#FFFFFF'},
-       {location:.42,color:'#FFFFFF'},{location:.42,color:halo(0.3236)},
-       {location:.66,color:halo(0.3236)},{location:.66,color:halo(0.11)},{location:1,color:halo(0.11)}
-     ]}}/>:[
-  focus?null:<Capsule offset={offset} fill={glow} opacity={.11} frame={{width:25,height:25}}/>,
-  <Capsule offset={offset} fill={glow} opacity={.24} frame={{width:size+6,height:size+6}}/>,
-  <Capsule offset={offset} fill="#FFFFFF" frame={{width:size,height:size}}/>,
-  <Capsule offset={offset} fill={pin} frame={{width:size-4,height:size-4}}/>]}
-  {focus&&caption&&h>=340?<Text font={10} fontWeight="semibold" foregroundStyle={history?geo:green} lineLimit={1}
-   frame={{maxWidth:142}} padding={{horizontal:8,vertical:4}} background={<Capsule fill={theme500.card}/>}
-   offset={{x:offset.x,y:offset.y+25}}>{caption}</Text>:null}
- </ZStack>
+ const offset={x:w*.0765,y:h*.048}
+ const crop=[1,canvas,h,dw,dh,offset.x,offset.y,true,
+   data.land,data.urban,data.lakes,data.water,data.roads,data.rail,data.divisions,data.relief,data.depth]
+ if(track810?.legacy835)track810.priorKey835=()=>stamp812(JSON.stringify([...crop,skin,track810.legacy835]))
+ const tile=plate813(stamp812(JSON.stringify([...crop,skin,track810.key823])),skin,
+   ()=>raster?.(data,canvas,h,dw,offset),track810)
+ if(!tile)return null
+ const image=<Image filePath={tile.paths} renderingMode="original" resizable frame={{width:track810?.displayWidth||canvas,height:track810?.displayWidth?track810.displayWidth*h/canvas:h}}/>
+ return tileView058(image,track810,canvas,h,offset,
+         historical?'#E8932D':'#06B682',a=>historical?`rgba(232,147,45,${a})`:`rgba(22,202,148,${a})`)
 }
 
 // Keep snapshot freshness separate from the independently confirmed tunnel clock.
@@ -992,7 +459,7 @@ export function TunnelClock(p:{inlineFont?:number,evidence813?:{leaf813?:number}
   const {tone,label}=tunnelBadge(p.seconds??(valid?Math.floor((p.stamp-start)/1000):undefined),p.stamp,p.health)
   const consistent=p.seconds==null||Math.abs((p.stamp-start)/1000-p.seconds)<60
   const live=Timer&&valid&&consistent&&tone!=='muted'
-  const color=live?{light:'#FFFFFF',dark:'#082B2A'} as const:muted
+  const color=live?{light:'#FFFFFF',dark:'#83E8D1'} as const:muted
   const s=p.layout||headerLayout556(!!p.compact)
   const font=p.inlineFont??(s.tiny?8:s.narrow?8.8:s.wide?11:s.roomy?9.8:9.3)
   const icon=p.inlineFont??(s.tiny?8:s.narrow?9:s.roomy?11:10)
@@ -1004,7 +471,7 @@ export function TunnelClock(p:{inlineFont?:number,evidence813?:{leaf813?:number}
   // Apply the fill before the expanding frame so it hugs the clock.
   const inset=s.small?s.tiny?1:2:s.tight?2:s.spacing===2?3:5
   return <HStack spacing={s.narrow?1:2} padding={{horizontal:inset,vertical:s.small?1:3}}
-    background={pill814(live?{light:'#08776C',dark:'#64D8C4'}:theme500.soft)}
+    background={pill814(live?{light:'#08776C',dark:'#164B48'}:theme500.soft)}
     frame={p.inlineFont?{maxWidth:"infinity",alignment:"trailing"}:undefined}>
     <Image systemName={live?'clock':'clock.badge.exclamationmark'} font={icon} frame={{width:icon,height:12}} foregroundStyle={color}/>
     {live&&p.clock813===1?<Text font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}>{sampledClock813(start)}</Text>:

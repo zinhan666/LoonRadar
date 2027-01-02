@@ -2,7 +2,7 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[下载最新版 .scripting](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-**v8.4.9 通用分享版 · Build 059**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
+**v8.4.12 通用分享版 · Build 062**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
 
 [外观设置](#外观设置)　·　[出口 IP 与地图](#出口-ip-与地图)　·　[顶部时间](#如何看顶部的两个时间)　·　[定时维护](#可选定时维护)　·　[提交后桌面仍旧](#提交返回后桌面仍旧)　·　[版本校验](#6版本与校验)
 
@@ -18,7 +18,7 @@
 
 需要指定版本时，请按标签选择安装包。各版附件同名，请根据发布页和 SHA-256 辨别。回退前请备份当前脚本，旧版可能无法读取新版缓存和新选项。
 
-[v8.4.9 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.9)　·　[仅导入 v8.4.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.9%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.4.9](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.9/LoonRadar-Share.scripting)
+[v8.4.12 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.12)　·　[仅导入 v8.4.12](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.12%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.4.12](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.12/LoonRadar-Share.scripting)
 [v8.4.6 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.4.6)　·　[仅导入 v8.4.6](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.4.6%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.4.6](https://github.com/zinhan666/LoonRadar/releases/download/v8.4.6/LoonRadar-Share.scripting)
 
 [v5.4.1 R2 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.1)　·　[仅导入 v5.4.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.1%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.4.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.1/LoonRadar-Share.scripting)
@@ -31,7 +31,7 @@
 
 「请重测」表示上次测速对应的线路与当前选择不符。大号及竖屏双卡的「已测」表示本轮已有检测结果，不代表服务已解锁。历史结果和待测项不计入，异常项另标数量。
 
-1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.4.9**。确认旧组件和已有自动化仍指向同一份脚本。
+1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.4.12**。确认旧组件和已有自动化仍指向同一份脚本。
 2. 打开「概览」核对基础快照，进入「诊断 → 小组件布局」选择精细地图或双栏信息。现有实例编号可以保留。
 3. 比较桌面的统计时间与请求数。若仍显示旧数据，请看[刷新与排查](#提交返回后桌面仍旧)。
 
@@ -108,7 +108,7 @@
 | 选项 | 用法 |
 | --- | --- |
 | 主题 | 跟随系统、浅色或深色。小组件和设置页共用明暗选择，地图可独立设置。 |
-| 小组件背景 | 选择冰川、淡紫、暖橙、天空蓝、薄荷绿、葡萄紫、石墨灰或暖瓷海湾。也可选自定义底色，开启「渐变第二色」后再选第二个颜色。 |
+| 小组件背景 | 选择冰川、淡紫、暖橙、天空蓝、薄荷绿、葡萄紫、石墨灰或暖瓷海湾。也可选自定义底色，开启「渐变第二色」后再选第二个颜色。标题会标明自定义纯色或渐变。 |
 | 设置页背景 | 默认跟随小组件。关掉「跟随小组件」后单独选色，改动仅影响设置页配色。 |
 | 模式颜色 | 单独选择全局直连、自动分流、全局代理的文字颜色。为保持对比度，实际文字明暗会随背景调整。 |
 
@@ -196,9 +196,9 @@ Netflix、Spotify 和 YouTube 各需要两个样本。诊断中的「首样本�
 
 ## 6　版本与校验
 
-发布包名称为 `LoonRadar-Share.scripting`。版本 **8.4.9 Build 059** 的 SHA-256 为
+发布包名称为 `LoonRadar-Share.scripting`。版本 **8.4.12 Build 062** 的 SHA-256 为
 
-`78eeafed56f1cf290e918c6a8e339220fd54d8c8377cbda2ceefe58e2d748cb6`
+`d22e38a24083db148bd91e84164374fb75605a4e1aaf4f1bb8c6be39c52164bf`
 
 在 Windows 可执行 `Get-FileHash .\LoonRadar-Share.scripting -Algorithm SHA256`。哈希不匹配时请重新从指定版本的发布页下载。
 

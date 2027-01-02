@@ -1,14 +1,15 @@
 // 节点排行、直连过滤及两种图表布局
 import { rankRead818 as read } from './statistics'
 import { filter525 } from './statistics'
-import { beforeReset, claim526, epoch525, fault520, full525, get, hidden521, hiddenByGate562, hour, memo, priority527, radarVersion, recent, release526, scopeKey, waitForOwner660, within } from './storage'
+import { readProjection061, beforeReset, claim526, epoch525, fault520, full525, get, hidden521, hiddenByGate562, hour, memo, priority527, radarVersion, recent, release526, scopeKey, waitForOwner660, within } from './storage'
 
 export function changedStatus535(b:any){
   const current=get('part520.st')
   return !!(current?.at>b?.started&&current.tunnel&&b?.st?.startedAt&&(current.tunnel!==b.st.startedAt||current.scope!==scopeKey(b.st)))
 }
 
-export function previousBase(){
+export function previousBase(){return readProjection061(previousBase061)}
+function previousBase061(){
   const b=get('basic451')
   if(!b||hidden521(b.started??b.when??0))return null
   if(changedStatus535(b))return null
@@ -322,15 +323,21 @@ const isDirectV53=(s:string)=>/^DIRECT$/i.test(typeof s==='string'?s.trim():'')
 function visibleBoardV53(b:Board|undefined):Board|undefined{
  if(!b||!Array.isArray(b.rows)||!b.rows.every(r=>r&&typeof r.name==='string'&&Number.isFinite(r.down)&&Number.isFinite(r.up)))return
  if(includeDirectV53())return b
- const direct=b.rows.filter(r=>!r.kind&&isDirectV53(r.name))
- if(!direct.length&&(b.directCount===0||b.directCount==null&&!b.rows.some(x=>x.kind)))return b
- const keep=b.rows.filter(r=>r.kind||!isDirectV53(r.name))
- const sum=(a:FlowRow[],k:'up'|'down')=>a.reduce((n,r)=>n+r[k],0)
- const down=b.down-sum(direct,'down'),up=b.up-sum(direct,'up')
- const exact=direct.length===(b.directCount??direct.length)&&direct.length>0&&!b.drift&&!b.partial&&
-   down===sum(keep,'down')&&up===sum(keep,'up')&&down>=0&&up>=0
- const rows=exact?keep:keep.filter(r=>!r.kind)
- const d=sum(rows,'down'),u=sum(rows,'up')
+ const keep:FlowRow[]=[]
+ let count=0,dx=0,ux=0,kd=0,ku=0,hasKind=false
+ for(const row of b.rows){
+   if(!row.kind&&isDirectV53(row.name)){count++;dx+=row.down;ux+=row.up}
+   else{keep.push(row);kd+=row.down;ku+=row.up;if(row.kind)hasKind=true}
+ }
+ if(!count&&(b.directCount===0||b.directCount==null&&!hasKind))return b
+ const down=b.down-dx,up=b.up-ux
+ const exact=count===(b.directCount??count)&&count>0&&!b.drift&&!b.partial&&
+   down===kd&&up===ku&&down>=0&&up>=0
+ let rows=keep,d=kd,u=ku
+ if(!exact&&hasKind){
+   rows=[];d=u=0
+   for(const r of keep)if(!r.kind){rows.push(r);d+=r.down;u+=r.up}
+ }
  const reasons=[...(b.reasons||[]),exact?'已扣除直连':'直连差额待核，仅列已核对节点']
  return {...b,rows,down:d,up:u,total:d+u,reasons,partial:!exact||b.partial,
    unverifiedDirect:!exact,rawDown:b.down,rawUp:b.up}
@@ -338,6 +345,9 @@ function visibleBoardV53(b:Board|undefined):Board|undefined{
 // A grouped subtotal never enters the verified ranking or total-counter store.
 const subKey570='nodeBoard510v570.0'
 export function savedBoard(scope=flowScope(),partial=false,compare816=false){
+ return readProjection061(()=>boardView061(scope,partial,compare816))
+}
+function boardView061(scope:number,partial:boolean,compare816:boolean){
  const normal=rawBoardV53(scope)
  if(partial&&!scope){
    const x=get(subKey570)

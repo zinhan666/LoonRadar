@@ -1,10 +1,11 @@
-import {swatchInk39,palette056,glacier38,readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
+import {raster061} from './map_raster'
+import {backgroundName060,swatchInk39,palette056,glacier38,readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
 import {LazyVGrid,ColorPicker,Toggle,type Color} from 'scripting'
 import {map823} from './radar'
 import {lightStandard823,setLightStandard823,readFrame780} from './storage'
 function prepare823(){
  if(lightStandard823()!==2)return
- try{const x=readFrame780('ip');if(x?.ip)map823(x.ip,view550(),true)}catch{}
+ try{const x=readFrame780('ip');if(x?.ip)map823(x.ip,view550(),true,0,false,0,raster061)}catch{}
 }
 import {get as get816,radarBuild,radarLabel,view550,saveView550,versioned,memo} from './storage'
 import { prepareDelivery546 } from './delivery'
@@ -590,9 +591,9 @@ function Setup() {
                 {pill((s===theme.scheme?'✓ ':'')+['跟随系统','浅色','深色'][i],s===theme.scheme)}
               </Button>)}
           </HStack>)}
-          {card('小组件背景',palette('widget'))}
+          {card('小组件背景 · '+backgroundName060(theme),palette('widget'))}
           {hint('点右上角「完成」保存并请求刷新桌面。返回会放弃修改。地图深浅色可单独设置。')}
-          {card('设置页背景',<VStack alignment="leading" spacing={10}>
+          {card('设置页背景 · '+backgroundName060(theme,true),<VStack alignment="leading" spacing={10}>
             <Toggle title="跟随小组件" value={theme.linked} onChanged={linked=>update({linked})}/>
             {!theme.linked?palette('page'):null}
           </VStack>)}

@@ -3,7 +3,7 @@ import { speedReading } from './client'
 import { fits546, recoveredPart560, reusable531 } from './delivery'
 import { deliveryKey546, priorRuns531, stepV53 } from './journal'
 import { markWidget, routine539, type Run } from './lifecycle'
-import { autoRefresh, backlog, cachedRoutes, context, due, ipPlan580, matchedIP780, mediumIP558, primaryReady, readSites548, report, retryTarget, route, sites, workState, type Context } from './platforms'
+import { autoRefresh, backlog, cachedRoutes, context, due, ipPlan580, matchedIP780, mediumIP558, primaryReady, displaySites062, displayEvidence062, readSites548, report, retryTarget, route, sites, workState, type Context } from './platforms'
 import { targets } from './probes'
 import { basic, peer521, repairHandoff710, sharedBase562 } from './snapshots'
 import { radarVersion, readFrame780, beforeReset, epoch525, full525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
@@ -152,7 +152,7 @@ export function latest502(run:Run,b:any,final=false){
     if(routes){
       // Keep a fresh read before assembly. Skip rebuilding unchanged location
       // details and egress metadata when all evidence times are unchanged.
-      const samples=readSites548(routes)
+      const samples=displaySites062(routes)
       if(b.report?.entries?.length===sites.length&&Array.isArray(b.report.why)){
         const ip=get('ip'),dns=get('dns')
         if(!((ip?.failedAt||0)>(b.report.failed570||0)||(ip?.checked||ip?.when||0)>(b.report.ipChecked||0)||(dns?.when||0)>(b.report.dnsWhen||0)||
@@ -172,7 +172,7 @@ export function latest502(run:Run,b:any,final=false){
   // A compact tile needs policy paths too, including when a peer published
   // routes during this render. Never carry the old path across a policy change.
   const matched=cachedRoutes(n)
-  const routes=large&&matched?readSites548(matched):matched
+  const routes=large&&matched?displaySites062(matched):matched
   const sync=large&&routes?report(routes):null
   const q=large?backlog(routes):null
   markWidget(run,'对齐最新快照',{basic:n.when,statsOnly650:false,mcp:'正常',cache:'复用共享快照',...(q?{retryAt:retryTarget(routes),untested:routes?q.pending:12,unresolved:q.missing>0,pending:q.pending+q.missing}:{}),...(changed?{changed:true,note:'提交前线路变化'}:{})})
@@ -374,7 +374,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     const full=!!(old?.stats&&old.st?.startedAt&&old.mm&&old.stats.at510===old.started&&old.st.startedAt<=old.started)
     const b=full?old:peer521(null)
     const match=run.trial==='E'&&b?cachedRoutes(b):null
-    const routes=match?readSites548(match):null
+    const routes=match?displaySites062(match):null
     markWidget(run,'本地对照',{basic:full?b.when:0,mcp:full?'正常':'部分成功',cache:'优先渲染',
       skipFill:true,note:'只读共享数据，不采集'})
     return {...(b||{}),waiting562:full?0:Math.max(partialAt||0,priorFull?.started?priorFull.started+1:0),when:full?b.when:0,complete:full,reused:true,quick:true,paths:routes?.paths,report:routes?report(routes):null}
@@ -389,8 +389,9 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     const p=echo750||peer521(null)
     if((echo750||p?.started===partial&&p.st?.startedAt===run.handoff546.tunnel)&&
        (run.source!=='下载轻测'||speedReading(p.rows).reason!=='线路不符')){
-      const cached=cachedRoutes(p),routes=cached&&readSites548(cached)
-      const q=large||helpers526()?backlog(routes):{pending:0,missing:0}
+      const cached=cachedRoutes(p),help=large||helpers526()
+      const routes=help&&cached?displaySites062(cached,!large):cached
+      const q=help?backlog(routes):{pending:0,missing:0}
       const restored=!!(partial&&p.times.stats===priorFull?.started&&priorFull?.when>=partial&&
         priorFull.started<partial&&partial-priorFull.started<=4000&&p.stats?.at510===priorFull.started)
       markWidget(run,echo750?'同轮分项直读':'维护分项直读',{part553:partial,echo750:!!echo750,basic:0,mcp:'部分成功',cache:'分项读取',
@@ -425,7 +426,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     const b=full?old:peer521(priorFull,true)
     if(b?.st?.startedAt&&b.st.startedAt<=b.started&&Array.isArray(b.rows)&&recent(b.started,300000)&&!expired541(b)&&
        !hidden521(b.started)&&(!b.stats||b.stats.at510===(full?b.started:b.times?.stats)&&b.stats.epoch525===epoch525())){
-      const cached=cachedRoutes(b),routes=cached&&readSites548(cached)
+      const cached=cachedRoutes(b),routes=cached&&displaySites062(cached)
       markWidget(run,'标准页直读',{basic:full?b.when:0,mcp:full?'正常':'部分成功',cache:full?'优先渲染':'分项读取',
         skipFill:true,note:'标准页先呈现，保留各项采样时间',retryAt:Date.now()+180000})
       const info=routes?report(routes):null
@@ -439,7 +440,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     if(signal?.latest&&(!signal.source||signal.source==='基础按钮')&&signal.at<=run.tapAt&&run.tapAt-signal.at<2000&&p?.stats&&p.started===partialAt&&
        p.times.stats>signal.stamp&&p.times.stats<partialAt&&recent(p.times.stats,300000)&&
        p.stats.at510===p.times.stats&&p.stats.epoch525===epoch525()){
-       const cached=cachedRoutes(p),routes=large&&cached?readSites548(cached):cached
+       const cached=cachedRoutes(p),routes=large&&cached?displaySites062(cached):cached
        markWidget(run,'点击分项直读',{basic:0,mcp:'部分成功',cache:'分项读取',
          skipFill:true,note:'点击时仍为旧画面，保留较新的同隧道统计，待复查'})
        return {...p,partAt:p.times.stats,report:large&&routes?report(routes):null,quick:true,paths:routes?.paths}
@@ -457,7 +458,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
        old.started<=old.when&&recent(old.started,300000)&&recent(old.when,300000)){
       const ip=mediumIP558({...old,complete:true})
       if(ip?.matched570&&ip.ip&&(!ip.cached&&ip.ipWhen>=run.ipStart560||(ip.failed570??0)>=run.ipStart560)){
-        const cached=cachedRoutes(old),routes=cached&&readSites548(cached)
+        const cached=cachedRoutes(old),routes=cached&&displaySites062(cached,!large)
         const report560=large?{...(routes?report(routes):{}),...ip}:null
         const q=backlog(routes)
         markWidget(run,'IP 复查直读',{ipRead560:true,basic:old.when,mcp:'正常',cache:'优先渲染',
@@ -481,7 +482,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
      (!large||speedReading(old.rows).reason!=='线路不符')){
     const cached=cachedRoutes(old)
     const help=large||helpers526()
-    const routes=help&&cached?readSites548(cached):cached
+    const routes=help&&cached?displaySites062(cached,!large):cached
     const data=large&&routes?report(routes):null
     const queue=help?backlog(routes):{pending:0,missing:0}
     markWidget(run,'轻测结果直读',{basic:old.when,mcp:'正常',cache:'复用共享快照',
@@ -595,18 +596,19 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     // The intent already collected this generation. No second stats/board/network
     // job on the display path, even without routes or during a family change.
     const match=matchedRoutes===undefined?cachedRoutes(old):matchedRoutes
-    const routes=large&&match?readSites548(match):match
+    const routes=large&&match?displaySites062(match):match
     let data=null as ReturnType<typeof report>|null
     let pending=0,missing=0,retryAt=0
     if(large||helpers526()){
       try{
         // Compact widgets only schedule a follow-up; never probe during delivery.
-        if(large&&routes)data=report(routes)
-        const queueRoutes=!large&&routes?readSites548(routes):routes
+        const evidence=routes?displayEvidence062():undefined
+        if(large&&routes)data=report(routes,evidence)
+        const queueRoutes=!large&&routes?displaySites062(routes,true):routes
         const q=backlog(queueRoutes)
         pending=q.pending;missing=q.missing
-        retryAt=retryTarget(queueRoutes)
-        if(!routes||due(routes,'dns')||due(routes,'ip')||onStats&&boardDue526({...old,complete:true}))
+        retryAt=retryTarget(queueRoutes,evidence)
+        if(!routes||due(routes,'dns',evidence)||due(routes,'ip',evidence)||onStats&&boardDue526({...old,complete:true}))
           retryAt=Math.min(retryAt||Infinity,Date.now()+300000)
       }catch{missing=12;retryAt=Date.now()+300000}
     }

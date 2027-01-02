@@ -1,4 +1,4 @@
-import {period523,lightStandard823,view550,epoch525,hidden521,readFrame780} from './storage'
+import {displaySite062,period523,lightStandard823,view550,epoch525,hidden521,readFrame780} from './storage'
 // 线路匹配、平台缓存与按预算补测
 import { policies, read, resolve } from './client'
 import { estimate, ipSample, networkType, simulated, sources } from './exit'
@@ -106,6 +106,18 @@ export function readSites548(c:Context):Context{
   return {...c,frameSites548:sites.map((_,i)=>get('site'+i))}
 }
 
+// Only used for synchronous display work. Sampling still uses readSites548.
+export function displaySites062(c:Context,compact=false):Context{
+ return {...c,frameSites548:sites.map((_,i)=>compact&&!primaryReady(c,i)?null:displaySite062(i))}
+}
+
+// One synchronous handoff can use the same unmodified raw evidence for
+// rendering and retry calculations. Never pass this object into acquisition.
+export type DisplayEvidence062={ip:any,dns:any}
+export function displayEvidence062():DisplayEvidence062{
+ return {ip:readFrame780('ip'),dns:get('dns')}
+}
+
 export function ready(c:Context,i:number,sample:any=get('site'+i)){
   return primaryReady(c,i)&&hops(sample).every(h=>!!c.extra[h.url])
 }
@@ -122,9 +134,9 @@ function priorTunnel(c:{tunnel?:number},at:number){
   return Number.isFinite(c.tunnel)&&Number(c.tunnel)<=Date.now()?at<Number(c.tunnel):beforeReset(at)
 }
 
-export function item(c:Context,id:string,ip780?:any){
+export function item(c:Context,id:string,sample062?:any){
   const i=id.startsWith('site')?Number(id.slice(4)):-1
-  let v=i>=0&&c.frameSites548?c.frameSites548[i]:id==='ip'&&ip780!==undefined?ip780:get(id)
+  let v=i>=0&&c.frameSites548?c.frameSites548[i]:(id==='ip'||id==='dns')&&sample062!==undefined?sample062:get(id)
   if(i>=0&&!ready(c,i,v))return null
   if(id==='ip'&&v?.host&&!c.paths[ipIndex(v.host)])return null
   if(!v||!Number.isFinite(v.when)||!Number.isFinite(v.next)||v.next<=v.when||v.path!==route(c,id,v)||v.when>Date.now())return null
@@ -141,8 +153,8 @@ export function ipPause580(c:Context,ip:any){
     !(Math.max(ip?.when||0,ip?.failedAt||0,ip?.checkAttempt||0)>last.at)?last:null
 }
 
-export function due(c:Context,id:string){
-  const v=item(c,id)
+export function due(c:Context,id:string,evidence?:DisplayEvidence062){
+  const v=item(c,id,id==='dns'?evidence?.dns:evidence?.ip)
   return !v||Date.now()>=v.next
 }
 
@@ -236,12 +248,12 @@ function location(c:Context,e:any,i:number,ip:any){
   if(node.startsWith('REJECT'))return {area:'—',via:'拒绝策略'}
   if(e.origin==='地区冲突'||indices(i).some(k=>c.paths[k]!==node)||hops(e).some(h=>c.extra[h.url]!==node))
     return {area:'—',via:'地区或线路不一致'}
-  const measured=get('egress'+i)
+  const measured=e.old?null:get('egress'+i)
   const recentSample=measured&&!priorTunnel(c,measured.when)&&recent(measured.when,hour)&&measured.path===route(c,'site'+i,e)
   if(recentSample&&measured.conflict&&!e.old)return {area:'—',via:'双源线路地区冲突'}
   if(recentSample&&measured.cc&&e.cc&&!market(e.origin)&&e.cc!==measured.cc&&!e.old)
     return {area:e.cc,via:e.origin+' · 双源线路样本 '+measured.cc+' 与平台不同'}
-  if(!e.old&&recentSample&&measured?.cc&&measured.when<=Date.now()&&Date.now()-measured.when<hour&&measured.path===route(c,'site'+i,e))
+  if(!e.old&&recentSample&&measured?.cc&&measured.when<=Date.now()&&Date.now()-measured.when<hour)
     return {area:'≈'+measured.cc,via:'双源线路样本 '+measured.cc+' · '+new Date(measured.when).toLocaleTimeString('zh-CN')+(e.cc?' · '+e.origin+' '+e.cc:'')}
   if(e.cc&&!market(e.origin))return {area:e.cc,via:e.origin}
   const note=e.cc?' · '+e.origin+' '+e.cc:''
@@ -259,10 +271,10 @@ function ipEvidence580(ip:any){
     cached:!!(ip?.old||ip?.stale||failed>checked)}
 }
 
-export function report(c:Context){
-  if(!c.frameSites548)c=readSites548(c)
+export function report(c:Context,evidence?:DisplayEvidence062){
+  if(!c.frameSites548)c=displaySites062(c)
   const visible=(id:string)=>{
-    const v=item(c,id,id==='ip'?readFrame780('ip'):undefined)
+    const v=item(c,id,id==='ip'?(evidence?evidence.ip:readFrame780('ip')):id==='dns'?evidence?.dns:undefined)
     if(!v||(id==='ip'?!visibleExit845(v):Date.now()-v.when>=ttl(id)*2))return null
     return {...v,old:v.stale||Date.now()-v.when>=ttl(id,v.state)||Date.now()>=v.next}
   }
@@ -271,7 +283,12 @@ export function report(c:Context){
     const e=visible('site'+i)
     if(!e)return null
     const v={...e,...location(c,e,i,ip)}
-    const detail=get('detail'+i)
+    // Extra evidence can only apply when every required base URL matches.
+    const extra=extraIndices(i)
+    const detail=extra.length&&extra.every(k=>{
+      const path=c.extra?.[extended[k-targets.length]]
+      return path&&path===c.paths[i]
+    })?get('detail'+i):null
     if(detail&&detail.base===e.when&&detail.when<=Date.now()&&detail.when>Date.now()-6*hour){
       const links=extraURLs(i,detail)
       if(links.length&&links.every(u=>!!c.extra[u]&&c.extra[u]===c.paths[i])){
@@ -285,7 +302,7 @@ export function report(c:Context){
     }
     return v
   })
-  const skips=get('skip518.batch')||{}
+  const skips=entries.every(Boolean)?{}:get('skip518.batch')||{}
   // Reuse the same site record for readiness and the empty-state label.
   // latest502 takes a separate, fresh pass immediately before presentation.
   const why=entries.map((e,i)=>{
@@ -366,14 +383,15 @@ export function ipPlan580(c:Context){
  return {ip,full:!pause&&full,light:!pause&&light,ready:!pause&&(full||light),pause}
 }
 
-export function retryTarget(c?:Context|null){
+export function retryTarget(c?:Context|null,evidence?:DisplayEvidence062){
  let next=Infinity
- const ip=c?item(c,'ip'):null
+ const ip=c?item(c,'ip',evidence?.ip):null
  if(c&&(ip||c.paths.slice(targets.length,-1).some(x=>x&&!x.startsWith('REJECT')))){
    const target=ip?Math.min(lightCheckAt(ip)||Infinity,ip.next||Infinity):0
    next=target>Date.now()?target:ipPause580(c,ip)?.retryAt||Date.now()+300000
  }
  if(c)for(let i=0;i<12;i++){
+   if(!c.frameSites548&&!primaryReady(c,i))continue
    const e=item(c,'site'+i)
    // A retained result is usable as history, but its latest transport
    // failure still owns the original retry deadline (including Retry-After).

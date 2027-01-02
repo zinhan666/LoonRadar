@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 // Offline regression suite. Run only with reviewed repository code.
 // Combine the reviewed modules in dependency order for the existing VM mocks.
 const modules=['storage','statistics','traffic','platforms','snapshots','journal','delivery','schedule','lifecycle','checks','maintenance','inspection','diagnostics']
-const source=modules.map(name=>readFileSync(new URL('./'+name+'.ts',import.meta.url),'utf8')).join('\n')
+const probeRules061=readFileSync('probes.ts','utf8').match(/^export const (?:extraIndices|extended)=.+$/gm).join('\n')
+const source=probeRules061+'\n'+modules.map(name=>readFileSync(new URL('./'+name+'.ts',import.meta.url),'utf8')).join('\n')
 const code=stripTypeScriptTypes(source.replace(/^import .*$/gm,'').replace(/^export /gm,''))
 const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync('script.json')).version
 let now=start,read
@@ -1574,7 +1575,7 @@ console.log('PASS portrait summary isolates releases')
  const appearance=readFileSync(new URL('./appearance.ts',import.meta.url),'utf8')
  const source=stripTypeScriptTypes(appearance.replace(/^import .*$/gm,'').replace(/^export /gm,''))
  const settings=new Map()
- const a=runInNewContext(source+'\n;({mix,luminance,swatchInk39,palette056,glacier38,default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
+ const a=runInNewContext(source+'\n;({backgroundName060,mix,luminance,swatchInk39,palette056,glacier38,default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
    get:key=>settings.get(key),
    memo:(key,value)=>{settings.set(key,{...value});return true}
  })
@@ -1619,9 +1620,32 @@ console.log('PASS portrait summary isolates releases')
      assert(contrast(colors.selected[mode],'#FFFFFF')>=4.5)
    }
  }
+ const bases060=[...a.swatches35.map(x=>x[1]),'#FFFFFF','#000000','#EF569C','#FFFF00','#00FFFF','#FF0000','#00FF00','#0000FF']
+ for(const widget of bases060)for(const widgetEnd of [...bases060,null]){
+   const c=a.palette056({...defaults,widget,widgetEnd})
+   for(const surface of ['metrics','exit','card','ai','media','soft','chip']){
+     for(const tone of ['ink','muted','amber','green','blue','red'])for(const mode of ['light','dark']){
+       assert(contrast(c[surface][mode],c[tone][mode])>=4.5,[widget,widgetEnd,surface,tone,mode].join('/'))
+     }
+   }
+ }
+ console.log('PASS 060 contrast floor across 22848 preset and custom surface/ink combinations')
  const bay={...defaults,widget:'#08776C'}
  assert.equal(a.swatches35[7][0],'暖瓷海湾')
  assert.equal(a.swatches35[7][1],bay.widget)
+ const custom060={...bay,widgetEnd:'#EF569C'}
+ assert.equal(a.backgroundName060(custom060),'自定义渐变')
+ assert.equal(a.backgroundName060(custom060,true),'跟随小组件')
+ assert.equal(a.backgroundName060({...custom060,linked:false,page:'#ABCDEE',pageEnd:null},true),'自定义纯色')
+ assert.equal(a.backgroundName060({...custom060,linked:false,pageEnd:'#EF569C'},true),'自定义渐变')
+ for(const [name,widget] of a.swatches35)assert.equal(a.backgroundName060({...defaults,widget}),name)
+ const linked060=a.palette056(custom060)
+ assert.deepEqual(linked060,a.palette056(custom060,true))
+ assert.deepEqual(linked060,a.palette056({...defaults,linked:false,page:custom060.widget,pageEnd:custom060.widgetEnd},true))
+ assert.equal(linked060.metrics.dark,a.mix('#101421',a.mix('#08776C','#EF569C',.14),.19))
+ assert.equal(linked060.metrics.light,a.mix('#FFFFFF',a.mix('#08776C','#EF569C',.5),.14))
+ assert.notDeepEqual(linked060.metrics,a.palette056(bay).metrics)
+ console.log('PASS 060 preset, solid, linked and custom gradient titles, teal/pink night surfaces')
  assert(a.saveTheme35(bay))
  assert.deepEqual(a.palette056(a.appearance35(true)),a.palette056(bay,true))
  assert.deepEqual(a.canvas35(bay),a.canvas35({...defaults,linked:false,page:bay.widget},true))
@@ -2315,4 +2339,148 @@ console.log('PASS portrait summary isolates releases')
  assert.equal(run(1,true),undefined)
  console.log('PASS 059 capacity rotation, recency, symlink and metadata guards, failed writes and index rollback')
  console.log('PASS 059 bounded aliases and shared light/dark files over twenty rotations')
+}
+
+{
+ const widget=readFileSync('widget.tsx','utf8'),radar=readFileSync('radar.tsx','utf8')
+ const classify=radar.slice(radar.indexOf('export const failedService830'),radar.indexOf('export function sectionStatus')).replaceAll('export ','')
+ const tint=widget.slice(widget.indexOf('function serviceTint39'),widget.indexOf('// All download cells'))
+ const success=readFileSync('probes.ts','utf8').match(/export const success=.+/)[0].slice(7)
+ const test=runInNewContext(stripTypeScriptTypes([classify,tint,success,
+  '(s,h=false)=>serviceTint39(s,h,pendingService830(s))'].join(';\n')),{T2:'neutral',RED:'failure',GREEN:'success',ORANGE:'check'})
+ for(const state of ['解锁','可用','可达'])assert.equal(test(state),'success')
+ for(const state of ['不可达','限流','失败','超时','拒绝'])assert.equal(test(state),'failure')
+ for(const state of ['待登录','验证'])assert.equal(test(state),'check')
+ for(const state of ['待核对','新会话','待补测','换线待测','已过期'])assert.equal(test(state),undefined)
+ assert.equal(test('排队中').dark,'#A4C9F4')
+ assert.equal(test('限时延后').dark,test('延后检测').dark)
+ assert.equal(test('跳转').dark,'#F5B886')
+ assert.equal(test('可达',true).dark,'#BBC4DC')
+ assert.equal(test('失败',true).dark,test('可达',true).dark)
+ assert(radar.includes("key823:JSON.stringify([2,entry.key")&&radar.includes("const prior=render('auto',{...track,read823:true"))
+ assert(radar.includes("dark:'#83E8D1'")&&radar.includes("dark:'#164B48'"))
+ console.log('PASS 060 service state precedence, historical results, live clock and legacy map fallback')
+}
+
+// 061: changes in-place, cross-frame changes and fresh guards must stay visible.
+{
+ const db=new Map(),reads=[]
+ const vault={get(k){reads.push(k);return db.get(k)},set(k,v){db.set(k,v)}}
+ const x=runInNewContext(code+'\n;({beginFrame740,selection,epoch525,readProjection061,put,get,hidden521,beforeReset,report,route,extended,compatibleHistory053})',
+   {vault,Date:Clock,estimate:()=>'-',targets:Array(15).fill('url'),indices:i=>[i],sources:[]})
+ const end=x.beginFrame740(),rows=Array.from({length:120},(_,i)=>({name:'n'+(120-i),selected:'HK'}))
+ const original=x.selection(rows)
+ assert.equal(x.selection(rows),original)
+ rows[50].selected='SG'
+ assert.notEqual(x.selection(rows),original)
+ rows[50].selected='HK'
+ rows.reverse()
+ assert.equal(x.selection(rows),original)
+ x.put('basic451',{rows,notes:'x'.repeat(20000)})
+ const first=x.get('basic451')
+ assert.equal(x.get('basic451'),first)
+ x.put('basic451',{rows:[]})
+ assert.notEqual(x.get('basic451'),first)
+ x.readProjection061(()=>{
+   reads.length=0
+   assert.equal(x.epoch525(),x.epoch525())
+   assert.equal(reads.length,1)
+   x.put('requestChoice525',{epoch:'changed'})
+   assert.equal(x.epoch525(),'changed')
+   x.put('access521',{disabled:true})
+   assert(x.hidden521(now))
+   x.put('reset523',now)
+   assert(x.beforeReset(now-1))
+ })
+ assert.throws(()=>x.readProjection061(()=>{x.epoch525();throw Error('scope')}),/scope/)
+ reads.length=0;x.epoch525();x.epoch525();assert.equal(reads.length,2)
+ end()
+ x.put('basic451',{rows})
+ assert.notEqual(x.get('basic451'),x.get('basic451'))
+ assert(x.compatibleHistory053('8.4.11'));assert(x.compatibleHistory053('8.4.12'));assert(!x.compatibleHistory053('8.4.13'))
+ console.log('PASS 061 projection boundaries, reset, revocation, large payload and mutable selection')
+ const c={paths:Array(21).fill('HK'),scope:'test',tunnel:now-10000,extra:{}}
+ for(let i=0;i<12;i++){
+   const path=x.route(c,'site'+i)
+   x.put('site'+i,{path,state:'可达',reason:'base',ok:true,when:now-100,next:now+60000})
+   x.put('detail'+i,{base:now-100,when:now,reason:'extra',origin:'地区冲突'})
+ }
+ reads.length=0
+ const v=x.report(c)
+ assert.equal(v.entries.filter(Boolean).length,12)
+ assert(!reads.some(k=>/detail\d+$|skip518\.batch$/.test(k)))
+ for(const url of x.extended)c.extra[url]='HK'
+ reads.length=0
+ const enhanced=x.report(c)
+ assert.deepEqual([...enhanced.entries].flatMap((e,i)=>e.reason.includes('extra')?[i]:[]),[0,4,6])
+ assert.equal(reads.filter(k=>/detail\d+$/.test(k)).length,3)
+ assert.equal(enhanced.entries[0].via,'地区或线路不一致')
+ c.extra[x.extended[1]]='SG'
+ assert.equal(x.report(c).entries[0].reason,'base')
+ console.log('PASS 061 full report, optional evidence, mismatched routes and conflict handling')
+}
+
+// 062: two independent runtimes sharing only their Keychain. A delayed callback
+// must update its rotated row, never the sibling's current trace.
+{
+ const db=new Map(),writes=[],reads=[]
+ const vault={get(k){reads.push(k);return db.get(k)},set(k,v){writes.push(k);db.set(k,v)}}
+ const boot=()=>runInNewContext(code+'\n;({beginFrame740,displaySite062,displaySites062,readSites548,displayEvidence062,report,route,backlog,retryTarget,due,put,stepV53,journalV53,rowV53})',
+  {vault,Date:Clock,targets:Array(15).fill('test'),indices:i=>i===0?[0,12]:[i],estimate:()=>'-',sources:[]})
+ const a=boot(),b=boot(),end=a.beginFrame740()
+ const r={size:'竖屏',slot:'p1',tag:'A',begin:now-10,source:'常规'},other={...r,begin:now-5,tag:'B'}
+ a.stepV53(r,'启动')
+ const n=writes.length
+ a.stepV53(r,'基础读取')
+ a.stepV53(r,'实例读毕',{basic:99,sample:99})
+ a.stepV53(r,'实例组装',{basic:99,sample:99,layout:'classic'})
+ assert.equal(writes.length,n)
+ b.stepV53(other,'启动')
+ a.stepV53(r,'已提交',{card:true,tapBasic:99,preparedOnly:true})
+ a.stepV53(r,'桥接调用',{terminal810:true,at:now})
+ const [head,prior]=b.journalV53('竖屏.p1')
+ assert.equal(head.id,'B');assert.equal(head.stage,'启动')
+ assert.equal(prior.id,'A');assert.equal(prior.readAt,99)
+ assert(prior.read&&prior.readEnd&&prior.build&&prior.post&&prior.bridge&&prior.terminal810&&!prior.end)
+ b.stepV53(other,'实例读毕',{basic:100})
+ b.stepV53(other,'执行异常')
+ assert.equal(a.rowV53('竖屏.p1').readAt,100)
+ assert(a.rowV53('竖屏.p1').failed)
+ const s={...r,tag:'C',slot:'p2'}
+ a.stepV53(s,'启动');a.stepV53(s,'已提交',{preparedOnly:true});a.stepV53(s,'桥接调用',{at:now});a.stepV53(s,'提交返回',{returned:now})
+ assert.equal(a.rowV53('竖屏.p2').end,now)
+ assert.equal(a.rowV53('竖屏.p1').id,'B')
+ console.log('PASS 062 same-slot delayed callbacks, independent slots, exception flush and terminal bridge')
+ const c={paths:Array(21).fill('HK'),extra:{},scope:'test',tunnel:now-5000}
+ const sample={state:'可达',ok:true,path:a.route(c,'site0'),when:now-100,next:now+1000}
+ b.put('site0',sample)
+ const v=a.displaySite062(0)
+ assert.equal(a.displaySite062(0),v)
+ assert.notEqual(a.readSites548(c).frameSites548[0],v)
+ assert.equal(a.report(a.displaySites062(c)).entries[0].state,'可达')
+ b.put('site0',{...sample,state:'验证'})
+ assert.equal(a.report(a.displaySites062(c)).entries[0].state,'验证')
+ assert.equal(a.report(a.displaySites062({...c,tunnel:now-10})).entries[0],null)
+ b.put('site0',null);assert.equal(a.displaySite062(0),null)
+ db.set('loon.radar.share.470.site0','{')
+ assert.equal(a.displaySite062(0),null)
+ b.put('site0',{...sample,notes:'x'.repeat(2100)})
+ assert.notEqual(a.displaySite062(0),a.displaySite062(0))
+ b.put('site0',{...sample,ok:false,state:'超时'})
+ const sparse={...c,paths:c.paths.map((p,i)=>[0,12,4].includes(i)?p:'')}
+ const ref=a.readSites548(sparse)
+ reads.length=0
+ const compact=a.displaySites062(sparse,true)
+ assert.equal(a.retryTarget(compact),now+1000)
+ assert.deepEqual([...reads].filter(k=>/\.site\d+$/.test(k)).map(k=>k.split('.').pop()),['site0','site4'])
+ assert.deepEqual(a.backlog(compact),a.backlog(ref))
+ assert.equal(a.retryTarget(compact),a.retryTarget(ref))
+ sparse.paths[12]=''
+ assert.equal(a.retryTarget(a.displaySites062(sparse,true)),0)
+ const pass=a.displayEvidence062()
+ b.put('dns',{path:'test',when:now-20,next:now+4000,ok:true})
+ assert(a.due(c,'dns',pass));assert(!a.due(c,'dns',a.displayEvidence062()))
+ end()
+ assert.notEqual(a.displaySite062(0),a.displaySite062(0))
+ console.log('PASS 062 same-time replacement, invalidation, compact routes, TTL, retry and live evidence boundaries')
 }

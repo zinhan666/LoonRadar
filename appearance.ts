@@ -16,11 +16,11 @@ export const glacier38={
   positive:{light:'#D5EFEA',dark:'#194540'},
   soft:{light:'#D9E8FA',dark:'#294261'},
   line:{light:'#C6DAEA',dark:'#33516B'},
-  ink:{light:'#182C43',dark:'#E7F0FA'},
-  muted:{light:'#485E74',dark:'#B2C9DD'},
+  ink:{light:'#182C43',dark:'#EDF5F8'},
+  muted:{light:'#485E74',dark:'#BDCFDE'},
   blue:{light:'#315D9E',dark:'#A7C9FF'},
-  green:{light:'#08665E',dark:'#67D5BE'},
-  amber:{light:'#864719',dark:'#F0B77F'},
+  green:{light:'#08665E',dark:'#69DCC2'},
+  amber:{light:'#864719',dark:'#F0B47B'},
   red:{light:'#A6374A',dark:'#FF97A5'},
   selected:{light:'#3159A5',dark:'#325E96'}
 } as const
@@ -40,6 +40,12 @@ export const swatches35 = [
   ['冰川','#5964CC'], ['淡紫','#B39AEA'], ['暖橙','#F58B29'], ['天空蓝','#3585EA'],
   ['薄荷绿','#24B78A'], ['葡萄紫','#8652EE'], ['石墨灰','#777687'], ['暖瓷海湾',bay057]
 ] as const
+export function backgroundName060(t:Theme35,page=false){
+  if(page&&t.linked)return '跟随小组件'
+  if(page?t.pageEnd:t.widgetEnd)return '自定义渐变'
+  const base=page?t.page:t.widget
+  return swatches35.find(([,color])=>color===base)?.[0]??'自定义纯色'
+}
 export const default35:Theme35 = {
   scheme:'auto',widget:'#5964CC',widgetEnd:null,linked:true,page:'#B39AEA',pageEnd:null,
   direct:'#2680EC',rule:'#4161AF',proxy:'#F23E66'
@@ -117,18 +123,21 @@ export function palette056(t:Theme35,page=false){
   if(first===default35.widget&&first===last)return glacier38
   if(first===bay057&&!(own?t.pageEnd:t.widgetEnd))return coast057
   const mid=first===last?first:mix(first,last,.5)
-  const fill=(color:Hex,light:number,dark:number)=>({
-    light:mix('#FFFFFF',color,light),dark:mix('#101421',color,dark)
+  // Keep the custom canvas and light surfaces intact. Dark content
+  // stays close to the base hue even with a complementary second colour.
+  const night=first===last?first:mix(first,last,.14)
+  const fill=(color:Hex,light:number,dark:number,shade=color)=>({
+    light:mix('#FFFFFF',color,light),dark:mix('#101421',shade,dark)
   })
   const accent=modeInk35(first)
-  return {...glacier38,exit:fill(first,.12,.17),metrics:fill(mid,.14,.2),
-    card:fill(mid,.065,.105),media:{
+  return {...glacier38,exit:fill(first,.12,.17),metrics:fill(mid,.14,.19,night),
+    card:fill(mid,.065,.115,night),media:{
       light:mix('#EAF4FF',first,.045),dark:mix('#172F49',first,.055)
     },ai:{
-      light:mix('#E5F7F0',last,.045),dark:mix('#123737',last,.055)
+      light:mix('#E5F7F0',last,.045),dark:mix('#123737',night,.055)
     },
-    chip:fill(first,.17,.21),soft:fill(mid,.135,.18),line:fill(mid,.25,.29),
-    track:fill(mid,.32,.31),blue:accent,selected:{light:accent.light,dark:accent.light}}
+    chip:fill(first,.145,.21),soft:fill(mid,.135,.18,night),line:fill(mid,.25,.27,night),
+    track:fill(mid,.32,.31,night),blue:accent,selected:{light:accent.light,dark:accent.light}}
 }
 export function canvas35(theme:Theme35,page=false,compact=false):DynamicShapeStyle|LinearGradient{
   const own=page&&!theme.linked, first=own?theme.page:theme.widget,last=(own?theme.pageEnd:theme.widgetEnd)||first

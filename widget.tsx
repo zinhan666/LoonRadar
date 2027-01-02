@@ -111,8 +111,14 @@ const compact558=(()=>{
 })()
 // Reachability has a positive tint but does not change the success count.
 function serviceTint39(state:string,historical:boolean,waiting:boolean){
-  if(historical||waiting)return undefined
+  if(historical)return {light:'#535D78',dark:'#BBC4DC'} as const
+  if(waiting){
+    if(state==='排队中')return {light:'#365C88',dark:'#A4C9F4'} as const
+    if(state==='限时延后'||state==='延后检测')return {light:'#506379',dark:'#ADC2D2'} as const
+    return undefined // Inherit the shared muted service row color.
+  }
   if(failedService830(state))return RED
+  if(state==='跳转'||state==='部分')return {light:'#884314',dark:'#F5B886'} as const
   return success(state)||state==='可达'?GREEN:ORANGE
 }
 // All download cells use the same sample validity rules. Only the medium
@@ -189,6 +195,14 @@ function canvas640(){
 function surface640(content:any) {
   return <ZStack frame={{maxWidth:'infinity',maxHeight:'infinity'}} background={canvas640()} environments={environment35(appearance35())}>{content}</ZStack>
 }
+ const grow={maxHeight:'infinity' as const}
+ // SwiftUI gives a vertical lazy grid its intrinsic row height. On a large
+ // widget the three rows need to share the available vertical proposal.
+ const flexRow={size:{type:'flexible' as const,min:0},spacing:2,alignment:'leading' as const}
+ const stretch={minWidth:0,maxWidth:'infinity' as const}
+ const leftFrame={...stretch,alignment:'leading' as const}
+ const center={...stretch,alignment:'center' as const}
+
 async function present(view:any,card=false,base?:any,current?:()=>boolean,native?:()=>any,rootCanvas=false,repeat804=false):Promise<boolean>{ 
   const ready555=Date.now()
   const timing555=assembly528?{prepare:Math.max(0,assembly528-run.begin),build:Math.max(0,ready555-assembly528),mode:mode555}:undefined
@@ -368,14 +382,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const gap=portrait?(dense?3:short?5:6):tight?4:compact?5:7
  const inset=portrait?(dense?5:short?6:8):tight?5:compact?7:9
  const edge=portrait?(dense?4:short?6:9):tight?6:roomy?10:8
- const grow={maxHeight:'infinity' as const}
- // SwiftUI gives a vertical lazy grid its intrinsic row height. On a large
- // widget the three rows need to share the available vertical proposal.
- const flexRow={size:{type:'flexible' as const,min:0},spacing:2,alignment:'leading' as const}
  const brandSize=narrow?10:ui542.brand, caption=narrow?8:ui542.label
- const stretch={minWidth:0,maxWidth:'infinity' as const}
- const leftFrame={...stretch,alignment:'leading' as const}
- const center={...stretch,alignment:'center' as const}
  const card=plate814(theme500.exit)
  const line=(s:string,size=10,c=T1)=><Text font={size} foregroundStyle={c}>{s}</Text>
  const colorsByAge=!stat?T2:stale||saved812?ORANGE:BLUE
@@ -409,6 +416,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
      {content:sites[i][0]+'\n',font:serviceSize,fontWeight:'semibold',foregroundColor:'label'},
      {content:'\u2003'+detail,font:narrow?8.5:9}]}}/>
  }
+ const scheme060=appearance35().scheme
+ const secondary060=scheme060==='auto'?'secondaryLabel' as const:T2[scheme060]
  const risk=ip?(ip.risk&&ip.risk!=='未知'?ip.risk:'风险待核'):
    info?.routeUnverified?'线路待核':info?.ipError==='出口变化'?'出口变化':
    info?.ipError==='查询失败'?'查询失败':info?.ipError==='查询超时'?'查询超时':'待核对'
@@ -460,7 +469,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    return <ZStack frame={center} alignment="topLeading" foregroundStyle={c}>
      <Image systemName={icon} font={size-1.5} offset={{x:0,y:bolt?1.5:1}}/>
      <Text multilineTextAlignment="center" lineLimit={2} styledText={{content:[
-       ...first,{content:when,font:narrow?8:8.5,fontWeight:'medium',foregroundColor:'secondaryLabel'}]}}/>
+       ...first,{content:when,font:narrow?8:8.5,fontWeight:'medium',foregroundColor:secondary060}]}}/>
    </ZStack>
  }
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,latencyTint(p.delay,p.result?.age))
@@ -520,9 +529,9 @@ function lightView823(p:any,board:any,b:any,map:boolean){
        </HStack>
        {line(meta||ip?.kind||'等待出口采样',narrow?8.5:9.5,T2)}
        <HStack spacing={3}>
-         <Text font={caption} foregroundStyle={tint} padding={{horizontal:4,vertical:2}} background={pill814(tint===GREEN?theme500.positive:tint===RED?{light:'#FDEBED',dark:'#47202B'}:tint===ORANGE?{light:'#FEF2DC',dark:'#40301E'}:theme500.tile)}>{risk}</Text>
+         <Text font={caption} foregroundStyle={tint} padding={{horizontal:4,vertical:2}} background={pill814(tint===GREEN?theme500.positive:tint===RED?{light:'#FDEBED',dark:'#47202B'}:tint===ORANGE?{light:'#FEF2DC',dark:'#40301E'}:{light:'#E4EDF5',dark:'#233B4D'})}>{risk}</Text>
          <Text frame={{...stretch,alignment:'trailing'}} foregroundStyle={tint} styledText={{content:[
-           {content:'纯净度 ',font:caption,foregroundColor:'secondaryLabel'},{content:String(ip?.score??'—'),font:narrow?12:14,fontWeight:'bold'}]}}/>
+           {content:'纯净度 ',font:caption,foregroundColor:secondary060},{content:String(ip?.score??'—'),font:narrow?12:14,fontWeight:'bold'}]}}/>
        </HStack>
        <Capsule frame={{height:.5}} fill={theme500.line}/>
        {keys}
@@ -535,10 +544,10 @@ function lightView823(p:any,board:any,b:any,map:boolean){
       {symbol('chart.bar.fill',11,BLUE)}<Text font={12} fontWeight="bold">节点流量</Text>
       {tapControl('range',()=><Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}>{range()}</Button>,range)}
       {hasRows?<Text foregroundStyle={BLUE} frame={{...stretch,alignment:'trailing'}} styledText={{content:[
-        {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:narrow?14.5:15,fontWeight:'bold'}]}}/>:null}
+        {content:subtotal?'小计  ':'',font:9,foregroundColor:secondary060},{content:total,font:narrow?14.5:15,fontWeight:'bold'}]}}/>:null}
     </HStack>
     {hasRows?<Text frame={leftFrame} foregroundStyle={warning?ORANGE:T2} styledText={{content:[
-      {content:clock(board?.at),font:9,foregroundColor:warning?'secondaryLabel':undefined},
+      {content:clock(board?.at),font:9,foregroundColor:warning?secondary060:undefined},
       {content:captionNote?'  ·  '+captionNote:'',font:9}]}}/>:
       <Text frame={{...center,...grow}} font={11} foregroundStyle={T2}>{ranges[flowScope()]+'暂无可用排行'}</Text>}
     {hasRows&&bands.length?<RoundedRectangle cornerRadius={3} frame={{height:5}} fill={bar}/>:null}
@@ -549,8 +558,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
      <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.up}>↑ 上传</Text>
     </HStack>:null}
     {shown.flatMap((r,i)=>[r.kind&&i>0&&!shown[i-1].kind?<Capsule key={'rule'+i} frame={{height:.5}} fill={theme500.line}/>:null,<HStack key={String(i)} spacing={2} frame={{maxHeight:h528<540?18:h528<580?20:h528<640?23:27}}>
-      <Text frame={leftFrame} styledText={{content:[
-        {content:'● ',font:8,foregroundColor:colors[i]},{content:r.name.replace(/[\r\n]/g,' '),font:sz+.5,fontWeight:r.kind?'medium':'semibold',foregroundColor:r.kind?'secondaryLabel':undefined}]}}/>
+      <Text frame={leftFrame} foregroundStyle={r.kind?T2:undefined} styledText={{content:[
+        {content:'● ',font:8,foregroundColor:colors[i]},{content:r.name.replace(/[\r\n]/g,' '),font:sz+.5,fontWeight:r.kind?'medium':'semibold'}]}}/>
       {num(pct[i],flowBytes(r.down),flowBytes(r.up))}
     </HStack>])}
    </VStack>:null}
@@ -830,8 +839,12 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
 type Mark39 = `#${string}`
 const brand:Mark39[]=heavy?['#D85566','#5882CA','#36916B','#2B8DA0','#D45960','#4187BB',
   '#2B9287','#BB7050','#5B84C8','#637FDA','#7B8397','#279193']:[]
-const tones542:Mark39[]=portrait?['#25869A','#5375BF','#8467BB','#C35378','#188D7D','#3986CC','#B37139']:[]
-const direct542='#2486E3',others542='#75869D',unknown542='#887F9D',otherKind39='#AC7A31'
+// Rich-text dots accept a single Color. Auto must work across live theme changes.
+const dark060=portrait&&appearance35().scheme==='dark'
+const tones542:Mark39[]=!portrait?[]:dark060?
+  ['#54B9D6','#749FF2','#A78BFA','#DF829B','#47C5A9','#68ABE6','#E7AD70']:
+  ['#25889D','#607DC7','#9275C9','#CB5D80','#21947F','#4087CC','#B6773D']
+const direct542='#2486E3',others542=dark060?'#96AABD':'#75869D',unknown542=dark060?'#AD9FC9':'#887F9D',otherKind39='#AC7A31'
 void main().catch(async(error)=>{
 
   if(!supported||testing)return
