@@ -92,8 +92,8 @@ export function statistics558(p:{aggregate:boolean,connected:boolean,download:st
    startPoint:'leading' as const,endPoint:'trailing' as const,stops:[
     {location:0,color},{location:ratio??0,color},{location:ratio??0,color:track},{location:1,color:track}]})
  const digits=(x?:number)=>x==null?'—':String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',')
- // All five headings use the system label colour. Override the heading
- // only when its Text supplies a dynamic value tint, including placeholders.
+ // Styled text accepts a single colour per run. In auto mode use
+ // the system secondary label so the headings adapt without a redraw.
  const scheme=scheme35(appearance35())
  const metric=(name:string,value:string,memory=false,tone?:Tone811)=>{
    const parts=/^([\d.,]+)\s*([KMGT]?i?B)$/i.exec(value)
@@ -102,10 +102,9 @@ export function statistics558(p:{aggregate:boolean,connected:boolean,download:st
    // Reuse the two-line Text. A session total has no direction. Keep missing
    // values neutral and leave room for the percentage on narrow displays.
    const arrow=accent===theme500.down?'↓':accent===theme500.up?'↑':''
-   const mark=memory&&pct!=null&&cellWidth>=60?'▣ ':''
-   const heading={content:mark+name+'\n',foregroundColor:tint?styledInk813:undefined}
+   const heading={content:name+'\n',foregroundColor:scheme?muted[scheme]:'secondaryLabel' as const}
    const label=arrow?{font:narrow?8.5:ui542.label,
-     content:[{content:arrow+' ',font:cellWidth<55?7.5:8.5,fontWeight:'bold' as const,
+     content:[{content:arrow+' ',font:cellWidth<55?7.5:8.5,
        foregroundColor:scheme?accent?.[scheme]:undefined},heading]}:
      {...heading,font:narrow?8.5:ui542.label}
    const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,
