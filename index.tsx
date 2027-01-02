@@ -1,5 +1,5 @@
 import {swatchInk39,palette056,glacier38,readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
-import {ColorPicker,Toggle,type Color} from 'scripting'
+import {LazyVGrid,ColorPicker,Toggle,type Color} from 'scripting'
 import {map823} from './radar'
 import {lightStandard823,setLightStandard823,readFrame780} from './storage'
 function prepare823(){
@@ -560,18 +560,16 @@ function Setup() {
     const palette=(key:'widget'|'page')=>{
       const end=key==='widget'?'widgetEnd':'pageEnd'
       return <VStack spacing={12} alignment="leading">
-        <HStack spacing={4}>
+        <LazyVGrid columns={Array.from({length:4},()=>({size:{type:'flexible' as const,min:0},spacing:5}))} spacing={7}>
           {swatches35.map(([label,color])=>{
             const selected=theme[key]===color&&!theme[end]
             return <Button key={label} buttonStyle="plain" action={()=>update({[key]:color,[end]:null})}>
-              <VStack spacing={6} frame={wide}>
-                <Text frame={{width:29,height:29,alignment:'center'}} font={15} fontWeight="bold" foregroundStyle={swatchInk39(color)}
-                  background={{style:color,shape:'circle'}}>{selected?'✓':' '}</Text>
-                <Text font={11} foregroundStyle={selected?tint:muted} lineLimit={1} minScaleFactor={.74}>{label}</Text>
-              </VStack>
+              <Text font={12} fontWeight={selected?'bold':'medium'} frame={wide} lineLimit={1} minScaleFactor={.72}
+                foregroundStyle={swatchInk39(color)} padding={{vertical:12}}
+                background={<RoundedRectangle cornerRadius={11} fill={color}/>}>{(selected?'✓ ':'')+label}</Text>
             </Button>
           })}
-        </HStack>
+        </LazyVGrid>
         {picker('自定义底色',key)}
         <Toggle title="渐变第二色" value={!!theme[end]} onChanged={on=>update({[end]:on?'#EF569C':null})}/>
         {theme[end]?picker('渐变颜色',end):null}
@@ -723,8 +721,8 @@ function flowView(scope:number,expanded:boolean,rowsOnly=false,glacier38=palette
    {expanded?b.rows.map((r,i)=><VStack key={String(i)} alignment="leading" spacing={6} padding={11} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={12} fill={glacier38.exit}/>}>
      <Text font={15} fontWeight="semibold">{(r.kind?'统计差额 · ':'')+r.name}</Text>
      <HStack spacing={6}><Text font={13} fontWeight="bold">{trafficPercent(r.down+r.up,b.total)}</Text><Spacer/>
-       <Text font={13} monospacedDigit foregroundStyle={glacier38.blue}>{'↓ '+flowBytes(r.down)}</Text>
-       <Text font={13} monospacedDigit foregroundStyle={glacier38.green}>{'↑ '+flowBytes(r.up)}</Text>
+       <Text font={13} monospacedDigit foregroundStyle={glacier38.green}>{'↓ '+flowBytes(r.down)}</Text>
+       <Text font={13} monospacedDigit foregroundStyle={glacier38.amber}>{'↑ '+flowBytes(r.up)}</Text>
      </HStack>
    </VStack>):null}
  </VStack>

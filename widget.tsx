@@ -13,7 +13,7 @@ import { beginFrame740, radarLabel, view550, get, hidden521, slot527, within } f
 import { fits546, pendingDelivery562, recordDelivery546} from './delivery'
 import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, historicalBoard8311, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
 import {Base532Intent,Range532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
-import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
+import { read, regionCode, currentGroup, groupLabel, measurement, speedReading, hasKey } from './client'
 import { freshnessDot47, modeTint556, plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, TunnelClock, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { success, targets } from './probes'
@@ -74,7 +74,7 @@ const testing=false
 const heavy=portrait||family471==='systemLarge'
 const chart550=portrait,eligible610=portrait
 const releaseMode=()=>heavy?lightStandard823():0
-let b1823=releaseMode()
+let b1823=0 // Read on each render pass, then revalidate at submission.
 let terminalSent810=false
 const releaseReads740=typeof beginFrame740==='function'?beginFrame740():undefined
 const run=supported?startWidget(family471,slot):null!
@@ -325,8 +325,8 @@ async function collect540(large:boolean,fastFirst:boolean,indices:number[]){
 // B1 uses independent row names, a fixed numeric grid and a read-only map.
 function lightView823(p:any,board:any,b:any,map:boolean){
  const t=Date.now(),w=w528-36,small=!portrait||h528<530,sz=w<310?9:10
- const {shown,pct,distribution}=flowLayout(board,w,300,true,true)
- const colors=nodePalette(shown),info=p.report,raw=info?.ip
+ const {shown,pct,distribution}=portrait&&board?flowLayout(board,w,300,true,true):{shown:[],pct:[],distribution:[]}
+ const colors=shown.length?nodePalette(shown):[],info=p.report,raw=info?.ip
  const age=t-info?.ipWhen,old=info?.cached||age>=3600000
  const city=/^([A-Z]{2})(?: |$)/.exec(raw?.city||'')?.[1]
  const extended=age>=7200000&&age<21600000&&info.bound780&&info.matched570&&!b?.outage812&&
@@ -412,7 +412,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const risk=ip?(ip.risk&&ip.risk!=='未知'?ip.risk:'风险待核'):
    info?.routeUnverified?'线路待核':info?.ipError==='出口变化'?'出口变化':
    info?.ipError==='查询失败'?'查询失败':info?.ipError==='查询超时'?'查询超时':'待核对'
- const group=groupLabel(p.rows),place=ip?cityLabel(ip.city||ip.code||'—'):'待定位'
+ const group=p.exit,place=ip?cityLabel(ip.city||ip.code||'—'):'待定位'
  const clean=(s:string)=>s.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g,'')
  const [country,...locality]=place.split(' · ')
  const route=ip&&[clean(country),clean(place)].includes(clean(group))?'':group
@@ -448,7 +448,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    const when=(time||'—').replace(/(\d\d:\d\d):\d\d$/,'$1')
    // Reserve the icon only on line one. Both lines now share the column
    // centre, including the timestamp when the number changes width.
-   const size=image?(narrow?10:11):narrow?10.5:compact?11.5:12
+   const roomyValue=w528>=370&&label.length<=9
+   const size=image?(narrow?10:roomyValue?11.5:11):narrow?10.5:compact?11.5:12
    const bolt=icon==='bolt.fill'
    const prefix=bolt?'\u2003\u2009':'\u2003\u2004\u200a'
    const measurement=/^(\d+(?:\.\d+)?)\s*(ms|Mbps)$/.exec(label)
@@ -457,7 +458,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
      {content:'\u202f'+measurement[2]+'\n',font:size-2,fontWeight:'semibold' as const}
    ]:[{content:prefix+label+'\n',font:size,fontWeight:'bold' as const}]
    return <ZStack frame={center} alignment="topLeading" foregroundStyle={c}>
-     <Image systemName={icon} font={size-1.5} offset={{x:0,y:bolt?1.25:.75}}/>
+     <Image systemName={icon} font={size-1.5} offset={{x:0,y:bolt?1.5:1}}/>
      <Text multilineTextAlignment="center" lineLimit={2} styledText={{content:[
        ...first,{content:when,font:narrow?8:8.5,fontWeight:'medium',foregroundColor:'secondaryLabel'}]}}/>
    </ZStack>
@@ -534,7 +535,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
       {symbol('chart.bar.fill',11,BLUE)}<Text font={12} fontWeight="bold">节点流量</Text>
       {tapControl('range',()=><Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}>{range()}</Button>,range)}
       {hasRows?<Text foregroundStyle={BLUE} frame={{...stretch,alignment:'trailing'}} styledText={{content:[
-        {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:14.5,fontWeight:'bold'}]}}/>:null}
+        {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:narrow?14.5:15,fontWeight:'bold'}]}}/>:null}
     </HStack>
     {hasRows?<Text frame={leftFrame} foregroundStyle={warning?ORANGE:T2} styledText={{content:[
       {content:clock(board?.at),font:9,foregroundColor:warning?'secondaryLabel':undefined},
@@ -567,7 +568,7 @@ async function main() {
     return
   }
   const small = Widget.family === 'systemSmall'
-  const tight=dimension528((Widget as any).displaySize?.width,155)<155
+  const tight=small&&w528<155
 
   const fastFirst=!run.tapAt&&(run.cold||run.interrupted||recovery)
   const indices=small?[6,4]:[6,4,1,9]
@@ -666,7 +667,8 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       return original===aligned
     }
 
-    const exit=groupLabel(rows)
+    // Never carry display settings across a rebuild or into a network probe.
+    const displayGroup=currentGroup(),exit=groupLabel(rows,displayGroup)
     const needsGroup=exit==='请选组'
     const session=stats||saved812?null:original?.st
     const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
@@ -678,14 +680,14 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       upload:fmtBytes(saved812?.uploadBytes??pick(stats,'uploadBytes')??(splitBytes?session.uploadBytes:undefined))
     })
     const active = saved812?.active ?? pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
-    const result=measurement(rows),downTest=speedReading(rows)
+    const result=measurement(rows,displayGroup),downTest=speedReading(rows,displayGroup)
     latencyAt492=result.at
     if(!small)sync491={rev:downTest.revision,reason:downTest.reason,sampleAt710:'sampleAt710' in downTest?downTest.sampleAt710:undefined}
     // A previous same-route success can still look valid until Keychain changes propagate.
     lightRetry551=!!run.lightRev551&&!(downTest.revision>=run.lightRev551)
     if(lightRetry551)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
     const delay=needsGroup?'—':result.value==='点刷新'?'待测速':result.value
-    const delayTint=latencyTint(delay,result.age)
+    const delayTint=large?undefined:latencyTint(delay,result.age)
     const memUsed = pick(mm,'usedBytes'), avail = pick(mm,'availableBytes')
     const memRatio = memUsed !== undefined && avail !== undefined && memUsed + avail > 0 ? memUsed / (memUsed + avail) : undefined
     const assemblingV53=(layout:string)=>{
@@ -723,7 +725,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       pending534=!!(board?.partial||board?.retryMissing)
       // Keep the historical fallback out of boardAt, deadlines and maintenance receipts.
       const oldBoard=portrait&&chart550&&!board&&!original?.stats&&original&&!localTest&&hasKey()?historicalBoard8311(scope,original,saved812?.reference):undefined
-      const props={...headerState,oldBoard:!!oldBoard,display550:view550(),startedAt,uptime,rows,delay,stamp,report,result,downTest,...totals()}
+      const props={...headerState,oldBoard:!!oldBoard,display550:b1823===2?view550():undefined,startedAt,uptime,exit,delay,stamp,report,result,downTest,...totals()}
       const sample=stats?.at510||stamp
 
       const prior=(run as any).priorView760
@@ -826,9 +828,9 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
 // A single opaque colour per category keeps rich-text dots and bar stops
 // identical under either appearance without adding a shape per row.
 type Mark39 = `#${string}`
-const brand:Mark39[]=['#D85566','#5882CA','#36916B','#2B8DA0','#D45960','#4187BB',
-  '#2B9287','#BB7050','#5B84C8','#637FDA','#7B8397','#279193']
-const tones542:Mark39[]=['#388FA2','#6A7FBD','#8973B9','#C46783','#319789','#5382B7','#B67A44']
+const brand:Mark39[]=heavy?['#D85566','#5882CA','#36916B','#2B8DA0','#D45960','#4187BB',
+  '#2B9287','#BB7050','#5B84C8','#637FDA','#7B8397','#279193']:[]
+const tones542:Mark39[]=portrait?['#25869A','#5375BF','#8467BB','#C35378','#188D7D','#3986CC','#B37139']:[]
 const direct542='#2486E3',others542='#75869D',unknown542='#887F9D',otherKind39='#AC7A31'
 void main().catch(async(error)=>{
 
@@ -847,7 +849,9 @@ function nodePalette(rows:ReturnType<typeof flowLayout>['shown']){
  const names=new Map<string,Mark39>(),used=new Set<number>()
  // Reserve primary colours before resolving collisions. Reordering never
  // changes the mapping, and unrelated collisions cannot displace a primary.
- const taken=[...new Set(rows.filter(x=>!x.kind&&x.name!=='DIRECT').map(x=>x.name))].sort()
+ const unique=new Set<string>()
+ for(const row of rows)if(!row.kind&&row.name!=='DIRECT')unique.add(row.name)
+ const taken=[...unique].sort()
  const pending:string[]=[]
  for(const name of taken){
    let hash=0

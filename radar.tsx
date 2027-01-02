@@ -113,7 +113,7 @@ export function statistics558(p:{aggregate:boolean,connected:boolean,download:st
      content:[{content:arrow+' ',font:cellWidth<55?7.5:8.5,
        foregroundColor:scheme?accent?.[scheme]:undefined},heading]}:
      {...heading,font:narrow?8.5:ui542.label}
-   const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,
+   const number={content:parts?parts[1]:value,font:narrow?10.5:cellWidth>=63&&value.length<=8?12:ui542.value,
      fontWeight:'bold' as const,foregroundColor:scheme?accent?.[scheme]:undefined}
    return <Text foregroundStyle={tint} frame={{width:cellWidth}} {...(!memory&&ratio!=null?{padding:{bottom:4}}:{})}
      styledText={{content:parts?[label,number,{content:' '+parts[2],font:narrow?8:ui542.caption,foregroundColor:scheme?accent?.[scheme]:undefined}]:[label,number]}}/>
@@ -380,6 +380,40 @@ function png813(w:number,h:number,scan:Uint8Array,light:Uint8Array,dark:Uint8Arr
 }
 // Static terrain only. No text, link, user data or interaction in these files.
 // A failed load can be diagnosed without recording a system path or error text.
+const stamp812=(s:string)=>{
+   let a=2166136261,b=5381
+   for(let i=0;i<s.length;i++){
+     const n=s.charCodeAt(i)
+     a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n
+   }
+   return (a>>>0).toString(16)+'-'+s.length+'.svg:'+(b>>>0).toString(16)
+ }
+// Only the foreground populates the index. Bind its short hint to this
+// build, exact input and both names. Do not persist IP or city strings.
+function hint058(ip:any,profile:any){
+ if(typeof ip?.code!=='string'||!/^[A-Z]{2}$/.test(ip.code)||
+    typeof profile.region!=='boolean'||!['auto','dark','light'].includes(profile.skin))return ''
+ const city=profile.region?'':ip.city??''
+ if(typeof city!=='string'||city.length>96)return ''
+ return stamp812(JSON.stringify([radarLabel,ip.code,city,profile.region]))
+}
+function binding058(hint:string,name:string,canonical:string){
+ return stamp812(JSON.stringify([hint,name,canonical]))
+}
+function tileView058(image:any,track810:any,canvas:number,h:number,offset:{x:number,y:number},pin:Tone811['light'],halo:(a:number)=>`rgba(${number},${number},${number},${number})`){
+   // Centre-crop the display only. Preserve the raster, pin projection and cache identity.
+   const width=track810.displayWidth||canvas,scale=width/canvas,height=track810.displayHeight||h*scale
+   const wash=(color:Tone811['light'])=>({startPoint:'leading' as const,endPoint:'trailing' as const,
+     stops:[{location:0,color},{location:.21,color:'clear' as const}]})
+   return image?<ZStack frame={{width,height}} clipped>
+    {image}
+    <RoundedRectangle cornerRadius={0} frame={{width,height}} fill={{light:wash(theme500.exit.light),dark:wash(theme500.exit.dark)}}/>
+    <Capsule frame={{width:11,height:11}} offset={{x:offset.x*scale,y:offset.y*scale}} fill={{
+      center:'center',startRadius:0,endRadius:5.5,stops:[{location:0,color:pin},{location:.59,color:pin},
+      {location:.65,color:'#FFFFFF'},{location:.88,color:'#FFFFFF'},{location:1,color:halo(.35)}]}}/>
+   </ZStack>:null
+ }
+
 function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,note?:any){
   const retrySlot=note?.key823?'manual451.tileBackoff823':'manual451.tileBackoff813'
   let failed='',stage='接口'
@@ -399,7 +433,7 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
     const records=()=>{const a=get(slot);return Array.isArray(a)?a.slice(0,6):[]}
     stage='记录'
     const canonical=key.replace('.svg:','-')
-    const entries=records()
+    const entries:any[]=note?.entries058??records()
     let old=entries.find((x:any)=>x?.name===canonical)
     if(!old&&note?.key823){
       old=entries.find((x:any)=>x?.canonical835===canonical)
@@ -411,7 +445,8 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
     const name=old?.name||canonical
     if(typeof name!=='string'||!/^[a-f0-9]{1,8}-\d{1,5}-[a-f0-9]{1,8}$/.test(name))return
     const light=Path.join(dir,name+'-l.png'),dark=Path.join(dir,name+'-d.png')
-    const paths=skin==='light'?light:skin==='dark'?dark:{light,dark}
+    const selected=note?.selected059??skin
+    const paths=selected==='light'?light:selected==='dark'?dark:{light,dark}
     const meta=(p:string)=>{
       if(!fm.existsSync(p)||fm.isLinkSync(p)||!fm.isFileSync(p))return
       if(!fm.statSync)return 'local'
@@ -422,8 +457,14 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
     }
     stage='索引'
     if(old&&old.l&&old.d&&meta(light)===old.l&&meta(dark)===old.d){
-      if(note?.key823&&!note.read823&&name!==canonical&&old.canonical835!==canonical)
-        save812(slot,entries.map((v:any)=>v===old?{...old,canonical835:canonical}:v))
+      if(note?.key823&&!note.read823){
+        const hint=note.hint058&&binding058(note.hint058,name,canonical)
+        const hints=Array.isArray(old.alias059)?old.alias059.slice(0,3):[]
+        if(old!==entries[0]||old.hint058!==hint||old.canonical835&&old.canonical835!==canonical){
+          const alias059=[old.hint058,...hints].filter(x=>typeof x==='string'&&x.length<=32&&x!==hint).slice(0,3)
+          save812(slot,[{...old,canonical835:canonical,hint058:hint,alias059},...entries.filter(v=>v!==old)])
+        }
+      }
       stage=''
       return {paths,warm:true}
     }
@@ -436,7 +477,16 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
     stage='容量'
     const files=fm.readDirectorySync(dir,false)
     const missing=Number(!fm.existsSync(light))+Number(!fm.existsSync(dark))
-    if(files.length+missing>12)return
+    // Allow one staged pair only. Retire the oldest indexed pair after
+    // the replacement and its index have both been verified.
+    const victim=entries.length===6?entries[5]:undefined
+    const rotate=note?.key823&&!old&&victim&&victim.name!==name&&
+      typeof victim.name==='string'&&/^[a-f0-9]{1,8}-\d{1,5}-[a-f0-9]{1,8}$/.test(victim.name)&&
+      fm.statSync&&fm.removeSync&&victim.l!=='local'&&victim.d!=='local'
+    const retire=rotate?[Path.join(dir,victim.name+'-l.png'),Path.join(dir,victim.name+'-d.png')]:[]
+    const safePair=()=>retire.length===2&&!fm.isLinkSync(dir)&&fm.isDirectorySync(dir)&&
+      !!victim.l&&!!victim.d&&meta(retire[0])===victim.l&&meta(retire[1])===victim.d
+    if(files.length+missing>12&&(!safePair()||files.length+missing>14))return
     // A warm read is cheap. Only defer building a *new* pair when the
     // extension reports very little headroom. Zero can mean unavailable.
     try{
@@ -450,9 +500,11 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
     failed=name
     const pair=make()
     if(!pair){stage='尺寸';return}
+    const staged=new Map<string,string>()
     function commit(path:string,bytes:Uint8Array){
+      const creating=!fm.existsSync(path)
       stage='写入'
-      if(!fm.existsSync(path)){
+      if(creating){
         // Do not follow an unresolved directory entry or replace a cached widget asset.
         if(files.some((entry:string)=>entry===path||entry===path.slice(dir.length+1)))return
         let value:Data|null=null
@@ -468,6 +520,7 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
       stage='索引'
       const m=meta(path)
       if(!m||m!=='local'&&Number(m.split('@')[0])!==bytes.length)return
+      if(creating&&m!=='local')staged.set(path,m)
       stage='复读'
       const got=dataIO?fm.readAsDataSync(path).toUint8Array():fm.readAsBytesSync(path)
       stage='校验'
@@ -475,14 +528,26 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
       for(let i=0;i<got.length;i++)if(got[i]!==bytes[i])return
       return m
     }
-    const l=commit(light,pair.light),d=l&&commit(dark,pair.dark)
-    if(l&&d){
+    try{
+      const l=commit(light,pair.light),d=l&&commit(dark,pair.dark)
+      if(!l||!d)return
       stage='存档'
-      if(save812(slot,[{name,l,d},...records().filter((x:any)=>x?.name!==name).slice(0,5)])!==false){
-        failed=''
-        stage=''
+      const latest=records()
+      if(JSON.stringify(latest)!==JSON.stringify(entries))return
+      const next=[{name,l,d,hint058:note?.hint058?binding058(note.hint058,name,canonical):undefined},...latest.filter((x:any)=>x?.name!==name).slice(0,5)]
+      if(save812(slot,next)===false||JSON.stringify(records())!==JSON.stringify(next))return
+      failed=''
+      stage=''
+      if(rotate&&!next.some(x=>x.name===victim.name)&&safePair()){
+        for(const path of retire)fm.removeSync(path)
       }
       return {paths,warm:false}
+    }finally{
+      // Roll back only our own unindexed writes when preparation fails.
+      if(failed&&note?.key823&&fm.removeSync&&!fm.isLinkSync(dir)&&fm.isDirectorySync(dir)&&
+         !records().some(row=>row?.name===name)){
+        for(const [path,stamp] of staged)if(meta(path)===stamp)fm.removeSync(path)
+      }
     }
   }catch(e){
     if(stage==='地形'&&e instanceof Error&&e.message==='地形时间')stage='耗时'
@@ -496,13 +561,39 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
 export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false,displayHeight=0){
  try{
    if(!ip||profile?.style!=='map')return null
+   const hint=hint058(ip,profile)
+   let entries:any[]|undefined
+   if(!prepare&&hint){
+     const saved=get('manual451.tiles823')
+     entries=Array.isArray(saved)?saved.slice(0,6):[]
+     for(const row of entries){
+       if(!row?.hint058||typeof row.name!=='string'||row.name.length>23)continue
+       const canonical=row.canonical835??row.name
+       if(typeof canonical!=='string'||canonical.length>23)continue
+       const expected=binding058(hint,row.name,canonical)
+       if(row.hint058!==expected&&!(Array.isArray(row.alias059)&&row.alias059.slice(0,3).includes(expected)))continue
+       // Reuse all directory, symlink, metadata and paired file checks.
+       const tile=plate813(row.name,profile.skin,()=>undefined,{key823:true,read823:true,entries058:[row]})
+       if(!tile)break
+       const canvas=110*1.13,h=90,width=displayWidth||canvas
+       const image=<Image filePath={tile.paths} renderingMode="original" resizable frame={{width,height:displayWidth?width*h/canvas:h}}/>
+       if(image)return tileView058(image,{displayWidth,displayHeight},canvas,h,{x:110*.0765,y:h*.048},
+         historical?'#E8932D':'#06B682',a=>historical?`rgba(232,147,45,${a})`:`rgba(22,202,148,${a})`)
+       break
+     }
+   }
    const entry=atlasEntry550(ip,profile.region)
    if(!entry)return null
    // The matched atlas sheet determines the pixels. Spelling variations in
    // a city label must not invalidate an identical projection.
-   const track={displayWidth,displayHeight,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
+   const track={displayWidth,displayHeight,hint058:hint,entries058:entries,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
      legacy835:!profile.region&&ip.city?JSON.stringify([1,entry.key,ip.code,ip.city,profile.region]):'',read823:!prepare}
-   return region550(entry,110,90,profile.skin,false,'',historical?1:0,0,true,true,true,track,0,true)
+   const render=(skin:string,options:any)=>region550(entry,110,90,skin,false,'',historical?1:0,0,true,true,true,options,0,true)
+   // Legacy forced skins may contain two identical images. Never promote
+   // those pairs to automatic appearance, even when switching themes.
+   const view=render('auto',{...track,selected059:profile.skin})
+   if(view||profile.skin==='auto')return view
+   return render(profile.skin,{...track,read823:true})
  }catch{return null}
 }
 function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false,simplifyNative807=false,flat810=false,track810?:any,atlas813=1,packed810=false){
@@ -643,16 +734,6 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
      stroke={{shapeStyle:stroke,strokeStyle:{lineWidth,lineCap:'round',lineJoin:'round'}}}
      {...(shape?{path:shape}:{draw})}/>
  }
- // Fade to the host surface even when the user overrides the map appearance.
- const veil=(alpha:number)=>focus?{light:'rgba(241,245,250,'+alpha+')',dark:'rgba(13,21,34,'+alpha+')'}:
-    {light:'rgba(255,255,255,'+alpha+')',dark:'rgba(23,34,51,'+alpha+')'}
- const stops=focus?h>450?[[0,1],[.13,.98],[.24,.63],[.34,.04],[.64,.04],[.79,.95],[1,1]]:
-   [[0,1],[.21,.97],[.34,.08],[.59,.07],[.73,.97],[1,1]]:
-   half?[[0,1],[.066,.988],[.094,.965],[.127,.886],[.16,.76],[.221,.447],[.279,.16],[.336,.043],[.41,0],[1,0]]:
-   [[0,1],[.20,1],[.29,.97],[.36,.76],[.48,.16],[.63,0],[1,0]]
- const fade=(mode:'light'|'dark')=>({gradient:stops.map(([location,a])=>({location,color:veil(a)[mode]})),
-   startPoint:focus?'top':'leading',endPoint:focus?'bottom':'trailing'})
- const gradient:any={light:fade('light'),dark:fade('dark')}
  const size=focus?15:10.5
  const pin=history===2?'#8495AB':history===1?'#E8932D':'#06B682'
  const glow=history?pin:'#16CA94'
@@ -715,14 +796,6 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  // Only cache the last immutable atlas pair. Never cache the view, labels,
  // marker, actions or user data. Verify both files before reusing their paths.
  const head='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(canvas*2)+'" height="'+Math.round(h*2)+'" viewBox="0 0 '+Math.round(canvas*10)+' '+Math.round(h*10)+'" preserveAspectRatio="none">'
- const stamp812=(s:string)=>{
-   let a=2166136261,b=5381
-   for(let i=0;i<s.length;i++){
-     const n=s.charCodeAt(i)
-     a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n
-   }
-   return (a>>>0).toString(16)+'-'+s.length+'.svg:'+(b>>>0).toString(16)
- }
  const key812='manual451.atlas812'
  const local810=(key:string,source?:string|{light:string,dark:string})=>{
    try{
@@ -828,18 +901,19 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  }
  if(track810?.key823){
    const image=background810()
-   // Centre-crop the display only. Preserve the raster, pin projection and cache identity.
-   const width=track810.displayWidth||canvas,scale=width/canvas,height=track810.displayHeight||h*scale
-   const wash=(color:Tone811['light'])=>({startPoint:'leading' as const,endPoint:'trailing' as const,
-     stops:[{location:0,color},{location:.15,color:'clear' as const}]})
-   return image?<ZStack frame={{width,height}} clipped>
-    {image}
-    <RoundedRectangle cornerRadius={0} frame={{width,height}} fill={{light:wash(theme500.exit.light),dark:wash(theme500.exit.dark)}}/>
-    <Capsule frame={{width:11,height:11}} offset={{x:offset.x*scale,y:offset.y*scale}} fill={{
-      center:'center',startRadius:0,endRadius:5.5,stops:[{location:0,color:pin},{location:.59,color:pin},
-      {location:.65,color:'#FFFFFF'},{location:.88,color:'#FFFFFF'},{location:1,color:halo(.35)}]}}/>
-   </ZStack>:null
+   return tileView058(image,track810,canvas,h,offset,pin,halo)
  }
+ // Cached PNGs use their own edge wash and never need two vector gradients.
+ // Fade to the host surface even when the user overrides the map appearance.
+ const veil=(alpha:number)=>focus?{light:'rgba(241,245,250,'+alpha+')',dark:'rgba(13,21,34,'+alpha+')'}:
+    {light:'rgba(255,255,255,'+alpha+')',dark:'rgba(23,34,51,'+alpha+')'}
+ const stops=focus?h>450?[[0,1],[.13,.98],[.24,.63],[.34,.04],[.64,.04],[.79,.95],[1,1]]:
+   [[0,1],[.21,.97],[.34,.08],[.59,.07],[.73,.97],[1,1]]:
+   half?[[0,1],[.066,.988],[.094,.965],[.127,.886],[.16,.76],[.221,.447],[.279,.16],[.336,.043],[.41,0],[1,0]]:
+   [[0,1],[.20,1],[.29,.97],[.36,.76],[.48,.16],[.63,0],[1,0]]
+ const fade=(mode:'light'|'dark')=>({gradient:stops.map(([location,a])=>({location,color:veil(a)[mode]})),
+   startPoint:focus?'top':'leading',endPoint:focus?'bottom':'trailing'})
+ const gradient:any={light:fade('light'),dark:fade('dark')}
  return <ZStack frame={{width:canvas,height:h}} clipShape={{type:'rect',cornerRadius:0}}>
   <RoundedRectangle cornerRadius={0} fill={sea} frame={{width:canvas,height:h}}/>
   {background810()}
@@ -918,7 +992,7 @@ export function TunnelClock(p:{inlineFont?:number,evidence813?:{leaf813?:number}
   const {tone,label}=tunnelBadge(p.seconds??(valid?Math.floor((p.stamp-start)/1000):undefined),p.stamp,p.health)
   const consistent=p.seconds==null||Math.abs((p.stamp-start)/1000-p.seconds)<60
   const live=Timer&&valid&&consistent&&tone!=='muted'
-  const color=live?green:muted
+  const color=live?{light:'#FFFFFF',dark:'#082B2A'} as const:muted
   const s=p.layout||headerLayout556(!!p.compact)
   const font=p.inlineFont??(s.tiny?8:s.narrow?8.8:s.wide?11:s.roomy?9.8:9.3)
   const icon=p.inlineFont??(s.tiny?8:s.narrow?9:s.roomy?11:10)
@@ -930,7 +1004,7 @@ export function TunnelClock(p:{inlineFont?:number,evidence813?:{leaf813?:number}
   // Apply the fill before the expanding frame so it hugs the clock.
   const inset=s.small?s.tiny?1:2:s.tight?2:s.spacing===2?3:5
   return <HStack spacing={s.narrow?1:2} padding={{horizontal:inset,vertical:s.small?1:3}}
-    background={pill814(live?theme500.positive:theme500.soft)}
+    background={pill814(live?{light:'#08776C',dark:'#64D8C4'}:theme500.soft)}
     frame={p.inlineFont?{maxWidth:"infinity",alignment:"trailing"}:undefined}>
     <Image systemName={live?'clock':'clock.badge.exclamationmark'} font={icon} frame={{width:icon,height:12}} foregroundStyle={color}/>
     {live&&p.clock813===1?<Text font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}>{sampledClock813(start)}</Text>:

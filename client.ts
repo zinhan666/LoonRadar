@@ -150,24 +150,22 @@ export function region(rows: any[], group: string) {
 const groupSlot='loon.radar.share.group.v1'
 export function currentGroup():string {try{return vault.get(groupSlot)||''}catch{return ''}}
 export function chooseGroup(name:string){vault.set(groupSlot,name);if(currentGroup()!==name)throw Error('测速组保存失败')}
-export function groupLabel(rows:any[]|null){
-  const g=currentGroup()
+export function groupLabel(rows:any[]|null,g=currentGroup()){
   return g&&rows?.some(r=>r.name===g)?region(rows,g):'请选组'
 }
-function targetGroup(rows:any[]){
-  const g=currentGroup()
+function targetGroup(rows:any[],g=currentGroup()){
   return g&&rows.some(r=>r.name===g)?resolve(rows,g):{label:'请选组',node:undefined}
 }
 const lastTest = 'loon.radar.share.latency.v1'
-export function measurement(rows:any[]|null){
+export function measurement(rows:any[]|null,displayGroup?:string){
   const empty={value:'—',time:'',age:Infinity,at:0}
   if(!rows)return empty
-  const {node,label}=targetGroup(rows)
+  const {node,label}=targetGroup(rows,displayGroup)
   if(!node)return {...empty,value:label||'—'}
   try{
     const v=JSON.parse(vault.get(lastTest)||'null')
     const age=(Date.now()-v?.when)/3600000
-    if(v?.node===node&&(!v.group||v.group===speedTarget(rows)?.group)&&age>=0&&age<24&&typeof v.value==='string'){
+    if(v?.node===node&&(!v.group||v.group===speedTarget(rows,displayGroup)?.group)&&age>=0&&age<24&&typeof v.value==='string'){
       const t=new Date(v.when)
       const clock=[t.getHours(),t.getMinutes()]
       if(age<1/6)clock.push(t.getSeconds())
@@ -254,8 +252,7 @@ export async function history():Promise<SpeedReport|null>{
   if(!v?.mbps||!Array.isArray(v.samples)||v.samples.length!==10)return null
   return {...v,time:new Date(v.when).toLocaleString('zh-CN'),area:region(rows,t.group),delay:measurement(rows).value}
 }
-function speedTarget(rows:any[]){
-  const name=currentGroup()
+function speedTarget(rows:any[],name=currentGroup()){
   if(!name)return null
   const exact=rows.filter(x=>x.name===name)
   const matches=exact.length?exact:[]
@@ -288,10 +285,10 @@ export function speedStamp491(){
     return v?.when>0&&v.when<=Date.now()?{at:Number(v.when),rev:Number(v.failedAt||v.when),ok:v.mbps>0,deep:!!v.deep}:null
   }catch{return null}
 }
-export function speedReading(rows:any[]|null){
+export function speedReading(rows:any[]|null,displayGroup?:string){
   const empty={value:'—',time:'',age:Infinity,old:false,ok:false,deep:false,revision:0,reason:'线路待核对'}
   if(!rows)return empty
-  const target=speedTarget(rows)
+  const target=speedTarget(rows,displayGroup)
   if(!target)return {...empty,value:'未选组',reason:'线路待核对'}
   try{
     const v=JSON.parse(vault.get(speedSlot)||'null'),age=(Date.now()-v?.when)/3600000

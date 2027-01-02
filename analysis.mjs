@@ -1574,12 +1574,63 @@ console.log('PASS portrait summary isolates releases')
  const appearance=readFileSync(new URL('./appearance.ts',import.meta.url),'utf8')
  const source=stripTypeScriptTypes(appearance.replace(/^import .*$/gm,'').replace(/^export /gm,''))
  const settings=new Map()
- const a=runInNewContext(source+'\n;({palette056,glacier38,default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
+ const a=runInNewContext(source+'\n;({mix,luminance,swatchInk39,palette056,glacier38,default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
    get:key=>settings.get(key),
    memo:(key,value)=>{settings.set(key,{...value});return true}
  })
+ // Keep an independent per-channel reference for the packed RGB path.
+ const referenceMix=(base,target,t)=>'#'+[1,3,5].map(i=>{
+   const x=parseInt(base.slice(i,i+2),16),y=parseInt(target.slice(i,i+2),16)
+   return Math.round(x+(y-x)*t).toString(16).padStart(2,'0')
+ }).join('').toUpperCase()
+ const referenceLuma=color=>{
+   const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
+     .map(x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4)
+   return .2126*r+.7152*g+.0722*b
+ }
+ for(let i=0;i<256;i++){
+   const color='#'+i.toString(16).padStart(2,'0').repeat(3).toUpperCase()
+   assert.equal(a.luminance(color),referenceLuma(color))
+   for(const amount of [0,.045,.12,.16,.5,1])
+     assert.equal(a.mix(color,'#F6018D',amount),referenceMix(color,'#F6018D',amount))
+   let light=color,dark=color
+   for(let n=0;n<12&&referenceLuma(light)>.112;n++)light=referenceMix(light,'#120E1C',.12)
+   for(let n=0;n<12&&referenceLuma(dark)<.365;n++)dark=referenceMix(dark,'#FFFFFF',.16)
+   assert.equal(a.modeInk35(color).light,light)
+   assert.equal(a.modeInk35(color).dark,dark)
+ }
+ console.log('PASS 057 RGB rounding, transfer function and ink thresholds across 256 levels')
  const defaults=a.readTheme35()
- assert.equal(a.swatches35.length,7)
+ assert.equal(a.swatches35.length,8)
+ const contrast=(x,y)=>{
+   const [lo,hi]=[x,y].map(a.luminance).sort((u,v)=>u-v)
+   return (hi+.05)/(lo+.05)
+ }
+ for(const [name,widget] of a.swatches35){
+   const theme={...defaults,widget},colors=a.palette056(theme)
+   assert(contrast(widget,a.swatchInk39(widget))>=4.5)
+   for(const mode of ['light','dark']){
+     assert.notEqual(colors.media[mode],colors.ai[mode])
+     for(const surface of ['exit','metrics','card','media','ai','soft','chip']){
+       for(const tone of ['ink','muted','green','amber','red','blue']){
+         assert(contrast(colors[surface][mode],colors[tone][mode])>=4.5,[name,mode,surface,tone].join('/'))
+       }
+     }
+     assert(contrast(colors.selected[mode],'#FFFFFF')>=4.5)
+   }
+ }
+ const bay={...defaults,widget:'#08776C'}
+ assert.equal(a.swatches35[7][0],'暖瓷海湾')
+ assert.equal(a.swatches35[7][1],bay.widget)
+ assert(a.saveTheme35(bay))
+ assert.deepEqual(a.palette056(a.appearance35(true)),a.palette056(bay,true))
+ assert.deepEqual(a.canvas35(bay),a.canvas35({...defaults,linked:false,page:bay.widget},true))
+ for(const scheme of ['light','dark']){
+   assert.deepEqual(a.canvas35({...bay,scheme}),a.canvas35(bay)[scheme])
+   assert.notDeepEqual(a.canvas35({...bay,widgetEnd:'#123456'})[scheme],a.canvas35(bay)[scheme])
+ }
+ assert(a.saveTheme35(defaults))
+ console.log('PASS 057 eight palettes, 672 surface contrast pairs, preset persistence and custom gradients')
  assert.equal(a.palette056(defaults),a.glacier38)
  const grape={...defaults,widget:'#8652EE'}
  const tinted=a.palette056(grape)
@@ -2137,4 +2188,131 @@ console.log('PASS portrait summary isolates releases')
  assert.equal(env.debt054(tunnel,null),0)
  console.log('PASS 055 legacy, prior and current reset grace, exact expiry and configuration baseline')
  }finally{now=saved}
+}
+
+// 058: execute the production index and paired-file checks without an iOS host.
+// The view and atlas fallback are sentinels. No native renderer or disk writes.
+{
+ const src=readFileSync('radar.tsx','utf8')
+ const slice=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)))
+ const logic=slice('const stamp812=','function tileView058')+
+   slice('function plate813','function region550').replace('export function map823','function map823')
+     .replace(/const image=<Image filePath=\{tile.paths\}[^\n]+/,'const image=tile.paths')
+ const profile={style:'map',region:false,skin:'auto'},ip={code:'HK',city:'HK Central'}
+ const name='abc-10-fff',file='manual451.tiles823'
+ const data=new Map([[file,[{name,l:'8@10',d:'8@10'}]]])
+ let writes=0,missing=false,link=false,modified=false
+ const fm={appGroupDocumentsDirectory:'mock',isFileSync:()=>true,isDirectorySync:()=>true,
+   existsSync:p=>!(missing&&p.endsWith('-d.png')),isLinkSync:p=>link&&p.endsWith('-l.png'),
+   statSync:()=>({size:8,modificationDate:modified?11:10}),readDirectorySync:()=>[],
+   readAsBytesSync:assert.fail,writeAsBytesSync:assert.fail}
+ const context={FileManager:fm,Path:{join:(...p)=>p.join('/')},radarLabel:'v'+version,get:k=>data.get(k),
+   save812:(k,v)=>{writes++;data.set(k,v);return true},tileView058:(_,__,w,h,o,pin)=>pin,
+   atlasEntry550:()=>({key:'HK'}),region550:()=> 'atlas'}
+ const z=runInNewContext(stripTypeScriptTypes(logic)+';({plate813,hint058,map823})',context)
+ const read=()=>z.map823(ip,profile)
+ assert.equal(read(),'atlas')
+ z.plate813(name,'auto',assert.fail,{key823:true,read823:false,hint058:z.hint058(ip,profile)})
+ assert.equal(writes,1)
+ assert.equal(read(),'#06B682')
+ assert.equal(z.map823(ip,profile,false,160,true),'#E8932D')
+ for(const change of [{code:'US'},{city:'HK South'}])assert.equal(z.map823({...ip,...change},profile),'atlas')
+ assert.equal(z.map823(ip,{...profile,skin:'dark'}),'#06B682')
+ assert.equal(z.map823(ip,{...profile,region:true}),'atlas')
+ assert.equal(z.map823(ip,{...profile,style:'info'}),null)
+ context.radarLabel='future';assert.equal(read(),'atlas');context.radarLabel='v'+version
+ missing=true;assert.equal(read(),'atlas');missing=false
+ modified=true;assert.equal(read(),'atlas');modified=false
+ link=true;assert.equal(read(),'atlas');link=false
+ const entry=data.get(file)[0]
+ for(const change of [{name:'../bad'},{name:'abc-10-bbb'},{hint058:'broken'},{canonical835:'other'}]){
+   data.set(file,[{...entry,...change}]);assert.equal(read(),'atlas')
+ }
+ assert.equal(writes,1)
+ console.log('PASS 058 map warm hit, old index, paired files, links, scope, skin, version and read-only fallback')
+}
+{
+ const src=readFileSync('client.ts','utf8')
+ const part=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)))
+ const logic=part('const areas:', 'const deepSlot')+part('function speedTarget','export function display500')+
+   part('export function speedReading','let downloading=')
+ let group='A',reads=0
+ const api=runInNewContext(stripTypeScriptTypes(logic.replaceAll('export ',''))+
+   ';({groupLabel,currentGroup,measurement,speedReading,speedTarget})',{vault:{get:k=>{
+     if(k.endsWith('group.v1')){reads++;return group}
+     return JSON.stringify({when:Date.now()-5000,node:'HK',group:'A',value:'99 ms',mbps:15})
+   }}})
+ const rows=[{name:'A',selected:'HK'},{name:'B',selected:'US'}]
+ const current=api.currentGroup()
+ group='B'
+ assert.match(api.groupLabel(rows,current),/香港/)
+ assert.equal(api.measurement(rows,current).value,'99 ms')
+ assert.equal(api.speedReading(rows,current).ok,true)
+ assert.equal(reads,1)
+ assert.equal(api.speedTarget(rows).node,'US')
+ assert.equal(api.speedReading(rows).reason,'线路不符')
+ assert.equal(api.speedTarget([...rows,rows[0]],current),null)
+ assert.equal(api.groupLabel(rows,''),'请选组')
+ console.log('PASS 058 one display group per assembly, fresh probes and duplicate group rejection')
+}
+{
+ const rows=Array.from({length:12},(_,i)=>({name:'N'+i,down:12-i,up:i}))
+ const layout=(xs,room=300)=>api.flowLayout({rows:xs,total:144,down:78,up:66},340,room,true,true)
+ const full=layout(rows)
+ assert.deepEqual(Array.from(full.shown,r=>r.name),['N0','N1','N2','N3','N4','N5','其余 6 个节点'])
+ for(const room of [110,211,220,221,237,238,300]){
+   const xs=rows.map((r,i)=>i===0?{...r,name:'超长'.repeat(80)}:r)
+   const x=layout([...xs,{kind:'residual',name:'未归属',down:0,up:0}],room)
+   assert.equal(x.shown.reduce((s,r)=>s+r.down,0),78)
+   assert.equal(x.shown.reduce((s,r)=>s+r.up,0),66)
+   assert.equal(x.shown.at(-1).kind,'residual')
+   assert(x.shown.length<=7)
+   assert(!x.shown.some(r=>r.name===xs[0].name))
+ }
+ console.log('PASS 058 layout row caps, skipped long labels, stable ties and residual totals')
+}
+
+// 059: model actual directory contents, including failures at the capacity boundary.
+{
+ const src=readFileSync('radar.tsx','utf8')
+ const part=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)))
+ const code=part('const stamp812=','function tileView058')+part('function plate813','export function map823')
+ const files=new Map(),db=new Map(),slot='manual451.tiles823'
+ let failSave=false,failWrite=false,linked='',mutated='',removes=0
+ const fm={appGroupDocumentsDirectory:'app',isFileSync:p=>files.has(p),isDirectorySync:()=>true,
+   existsSync:p=>!p.endsWith('.png')||files.has(p),isLinkSync:p=>p===linked,
+   statSync:p=>({size:files.get(p).length,modificationDate:p===mutated?20:10}),
+   readDirectorySync:()=>[...files.keys()],readAsBytesSync:p=>files.get(p),
+   writeAsBytesSync:(p,v)=>{if(failWrite&&p.endsWith('-d.png'))throw Error('write');files.set(p,v)},
+   removeSync:p=>{removes++;files.delete(p)}}
+ const api=runInNewContext(stripTypeScriptTypes(code)+';({plate813,hint058,binding058})',{
+    FileManager:fm,Path:{join:(...p)=>p.join('/')},get:k=>db.get(k),radarLabel:version,
+    save812:(k,v)=>{if(failSave&&k===slot)return false;db.set(k,JSON.parse(JSON.stringify(v)));return true}})
+ const name=i=>'abc-10-'+i.toString(16)
+ const run=(i,read=false,hint='a',skin='auto')=>api.plate813(name(i),'auto',
+    ()=>({light:new Uint8Array([1]),dark:new Uint8Array([2])}),
+    {key823:true,read823:read,hint058:hint,selected059:skin})
+ for(let i=1;i<=6;i++)assert(run(i))
+ assert.equal(files.size,12)
+ const first=run(1,true).paths.light,initial=[...files.keys()]
+ linked=first;assert.equal(run(7),undefined);linked=''
+ mutated=first;assert.equal(run(7),undefined);mutated=''
+ assert.equal(run(7,true),undefined)
+ assert.equal(removes,0)
+ assert(run(1));assert(run(1,false,'b'))
+ assert(db.get(slot)[0].alias059.includes(api.binding058('a',name(1),name(1))))
+ failWrite=true;assert.equal(run(8),undefined);failWrite=false
+ failSave=true;assert.equal(run(9),undefined);failSave=false
+ assert.deepEqual([...files.keys()],initial)
+ assert(run(10));assert(run(1,true));assert.equal(run(2,true),undefined)
+ for(let i=11;i<=30;i++){
+   assert(run(i));assert.equal(files.size,12);assert.equal(db.get(slot).length,6)
+   for(const skin of ['light','dark']){
+     const path=run(i,true,'a',skin).paths
+     assert.equal(files.get(path)[0],skin==='light'?1:2)
+   }
+ }
+ assert.equal(run(1,true),undefined)
+ console.log('PASS 059 capacity rotation, recency, symlink and metadata guards, failed writes and index rollback')
+ console.log('PASS 059 bounded aliases and shared light/dark files over twenty rotations')
 }

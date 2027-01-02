@@ -776,27 +776,43 @@ export function flowLayout(board:Board|undefined,width:number,room:number,allowB
    const showTotal=!single&&width>=230&&widths.length===1&&widths[0]*font<=nameWidth-67
    return {...r,font,lines:linesAt(font),rank,showTotal}
  }
- const candidates=nodes.map(fit).filter(x=>x.lines<=(x.rank<2?3:2))
- let shown:ReturnType<typeof fit>[]=[],used=0
- // Keep the highest ranked rows first. Never shorten an identifier to make it fit.
- const cost=(xs:typeof shown)=>(xs.some(x=>x.kind)&&xs.some(x=>!x.kind)?(single?space+1:3):0)+xs.reduce((a,x)=>a+unit+(x.lines-1)*12,0)
- function assemble(chosen:typeof shown){
-   const slice=chosen.slice(),kept=new Set(slice.map(x=>x.rank))
-   const rest=nodes.filter((_,i)=>!kept.has(i))
-   if(rest.length)slice.push(fit({kind:'group',name:'其余 '+rest.length+' 个节点',down:rest.reduce((a,x)=>a+x.down,0),up:rest.reduce((a,x)=>a+x.up,0)}))
-   for(const x of other)if(single||!nodes.length||!total||sum(x)/total>=.001||x.kind==='review')slice.push(fit(x))
-   return slice
+ // Trial layout needs the group label and its height, never the byte sums.
+ // Fit static rows once and accumulate omitted bytes only after selection.
+ const otherRows=other.filter(x=>single||!nodes.length||!total||sum(x)/total>=.001||x.kind==='review').map(x=>fit(x))
+ const maxRows=room>=(single?221:238)?7:6
+ const height=(x:ReturnType<typeof fit>)=>unit+(x.lines-1)*12
+ const gapCost=single?space+1:3
+ let used=otherRows.reduce((a,x)=>a+height(x),0)
+ const shown:ReturnType<typeof fit>[]=[]
+ const group=(n:number)=>fit({kind:'group',name:'其余 '+n+' 个节点',down:0,up:0})
+ let trial:ReturnType<typeof fit>|undefined
+ for(let rank=0;rank<nodes.length;rank++){
+   const left=nodes.length-shown.length-1
+   if(shown.length+1+otherRows.length+Number(left>0)>maxRows)break
+   const x=fit(nodes[rank],rank)
+   if(x.lines>(rank<2?3:2))continue
+   if(left&&!trial)trial=group(left)
+   const cost=used+height(x)+(trial?height(trial):0)+(left||otherRows.length?gapCost:0)
+   if(cost>budget-(!single&&allowBar&&width>=240&&shown.length>=2?10:0))continue
+   shown.push(x)
+   used+=height(x)
+   trial=undefined
  }
- const selected:typeof shown=[]
- for(const x of candidates){
-   const rows=assemble([...selected,x])
-   const maxRows=room>=(single?221:238)?7:6
-   if(rows.length<=maxRows&&cost(rows)<=budget-(!single&&allowBar&&width>=240&&selected.length>=2?10:0))selected.push(x)
+ const kept=shown.length
+ if(kept<nodes.length){
+   const rest=group(nodes.length-kept)
+   for(let i=0,k=0;i<nodes.length;i++){
+     if(k<kept&&shown[k].rank===i){k++;continue}
+     rest.down+=nodes[i].down
+     rest.up+=nodes[i].up
+   }
+   shown.push(rest)
+   used+=height(rest)
  }
- shown=assemble(selected)
- used=cost(shown)
- const scale=Math.max(1,...shown.map(sum))
+ shown.push(...otherRows)
+ if(kept&&shown.length>kept)used+=gapCost
  const amounts=shown.map(sum)
+ const scale=Math.max(1,...amounts)
  const pct=amounts.map(x=>trafficPercent(x,total))
  // A capped list still accounts for the full byte total via its residual.
  // Require all twelve verified nodes, including a separately deducted DIRECT.

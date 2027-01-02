@@ -7,7 +7,7 @@ type Hex = `#${string}`
 // Keep the existing preset identifier: saved background and mode colours win.
 export const glacier38={
   exit:{light:'#E4F3FA',dark:'#173347'},
-  metrics:{light:'#EAF2FC',dark:'#203D57'},
+  metrics:{light:'#E4F0FC',dark:'#203D57'},
   track:{light:'#A7C1E1',dark:'#40597A'},
   card:{light:'#F2F7FB',dark:'#1A3043'},
   media:{light:'#E8F1FC',dark:'#192F49'},
@@ -17,11 +17,11 @@ export const glacier38={
   soft:{light:'#D9E8FA',dark:'#294261'},
   line:{light:'#C6DAEA',dark:'#33516B'},
   ink:{light:'#182C43',dark:'#E7F0FA'},
-  muted:{light:'#52677D',dark:'#A7BED2'},
+  muted:{light:'#485E74',dark:'#B2C9DD'},
   blue:{light:'#315D9E',dark:'#A7C9FF'},
-  green:{light:'#0F7167',dark:'#67D5BE'},
-  amber:{light:'#925425',dark:'#F0B77F'},
-  red:{light:'#AE3E50',dark:'#FF97A5'},
+  green:{light:'#08665E',dark:'#67D5BE'},
+  amber:{light:'#864719',dark:'#F0B77F'},
+  red:{light:'#A6374A',dark:'#FF97A5'},
   selected:{light:'#3159A5',dark:'#325E96'}
 } as const
 export type Theme35 = {
@@ -35,9 +35,10 @@ export type Theme35 = {
   rule:Hex
   proxy:Hex
 }
+const bay057='#08776C'
 export const swatches35 = [
   ['冰川','#5964CC'], ['淡紫','#B39AEA'], ['暖橙','#F58B29'], ['天空蓝','#3585EA'],
-  ['薄荷绿','#24B78A'], ['葡萄紫','#8652EE'], ['石墨灰','#777687']
+  ['薄荷绿','#24B78A'], ['葡萄紫','#8652EE'], ['石墨灰','#777687'], ['暖瓷海湾',bay057]
 ] as const
 export const default35:Theme35 = {
   scheme:'auto',widget:'#5964CC',widgetEnd:null,linked:true,page:'#B39AEA',pageEnd:null,
@@ -86,39 +87,66 @@ export function saveTheme35(next:Theme35){
   current=saved
   return true
 }
-const channels=(s:Hex)=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))
-function mix(base:Hex,accent:Hex,amount:number){
-  const c=channels(accent)
-  return hex(channels(base).map((v,i)=>v+(c[i]-v)*amount))
+// Internal colours are validated six-digit RGB. Keep channels numeric until
+// the final output, rounding each step exactly as the original blend did.
+const rgb057=(color:Hex)=>parseInt(color.slice(1),16)
+const css057=(rgb:number)=>('#'+rgb.toString(16).padStart(6,'0').toUpperCase()) as Hex
+function blend057(base:number,accent:number,amount:number){
+  const r=base>>16,g=(base>>8)&255,b=base&255
+  return (Math.round(r+((accent>>16)-r)*amount)<<16)|
+    (Math.round(g+(((accent>>8)&255)-g)*amount)<<8)|
+    Math.round(b+((accent&255)-b)*amount)
 }
-// Tint existing opaque surfaces as well as the outer canvas. Keep the status
-// colours independent and preserve the original glacier preset exactly.
+function mix(base:Hex,accent:Hex,amount:number){
+  return css057(blend057(rgb057(base),rgb057(accent),amount))
+}
+// Reuse existing colour keys. Explicit second colours keep custom gradients.
+const coast057={
+  ...glacier38,
+  exit:{light:'#FFFBF5',dark:'#193039'},metrics:{light:'#E3F3F0',dark:'#1D3B42'},
+  card:{light:'#F9FCFB',dark:'#182D38'},track:{light:'#A2CFC9',dark:'#446065'},
+  media:{light:'#EAF4FF',dark:'#19354C'},ai:{light:'#E5F7F0',dark:'#153D39'},
+  chip:{light:'#D9F1EA',dark:'#214740'},soft:{light:'#E0F2ED',dark:'#21423F'},
+  line:{light:'#C7DFDC',dark:'#38565B'},blue:{light:'#07685F',dark:'#73E2CE'},
+  selected:{light:bay057,dark:'#106B63'}
+} as const
+
 export function palette056(t:Theme35,page=false){
   const own=page&&!t.linked
   const first=own?t.page:t.widget,last=(own?t.pageEnd:t.widgetEnd)||first
   if(first===default35.widget&&first===last)return glacier38
+  if(first===bay057&&!(own?t.pageEnd:t.widgetEnd))return coast057
   const mid=first===last?first:mix(first,last,.5)
   const fill=(color:Hex,light:number,dark:number)=>({
     light:mix('#FFFFFF',color,light),dark:mix('#101421',color,dark)
   })
   const accent=modeInk35(first)
   return {...glacier38,exit:fill(first,.12,.17),metrics:fill(mid,.14,.2),
-    card:fill(mid,.065,.105),media:fill(first,.105,.14),ai:fill(last,.08,.115),
+    card:fill(mid,.065,.105),media:{
+      light:mix('#EAF4FF',first,.045),dark:mix('#172F49',first,.055)
+    },ai:{
+      light:mix('#E5F7F0',last,.045),dark:mix('#123737',last,.055)
+    },
     chip:fill(first,.17,.21),soft:fill(mid,.135,.18),line:fill(mid,.25,.29),
     track:fill(mid,.32,.31),blue:accent,selected:{light:accent.light,dark:accent.light}}
 }
 export function canvas35(theme:Theme35,page=false,compact=false):DynamicShapeStyle|LinearGradient{
   const own=page&&!theme.linked, first=own?theme.page:theme.widget,last=(own?theme.pageEnd:theme.widgetEnd)||first
-  const gradient=(a:Hex,b:Hex):Extract<LinearGradient,{colors:Color[]}>=>({colors:[a,b],startPoint:{x:0,y:0},endPoint:{x:1,y:1}})
-  // Protect text against arbitrary near-white and near-black user swatches.
-  const lightEnd=mix('#FBFBFF',last,.17)
-  const darkStart=mix('#110E1B',first,compact ? .38 : .25)
-  const light=gradient(mix('#FFFFFF',first,.065),luminance(lightEnd)<.69?mix('#FBFBFF',last,.13):lightEnd)
-  const dark=gradient(luminance(darkStart)>.04?mix('#110E1B',first,.155):darkStart,mix('#0D0D13',last,compact ? .115 : .055))
-  // Keep all saved palettes and explicit two-colour choices independent.
-  if(first==='#5964CC'&&last===first){
-    light.colors=['#DCE8F8','#D7E9F4','#DDF2EF']
-    dark.colors=['#102139','#102030','#103136']
+  const gradient=(...colors:Hex[]):Extract<LinearGradient,{colors:Color[]}>=>({colors,startPoint:{x:0,y:0},endPoint:{x:1,y:1}})
+  // Fixed gradients need no colour conversion during a widget refresh.
+  const preset=first===default35.widget&&last===first?
+    {light:['#DCE8F8','#D7E9F4','#DDF2EF'],dark:['#102139','#102030','#103136']} as const:
+    first===bay057&&!(own?theme.pageEnd:theme.widgetEnd)?
+    {light:['#FFF8EE','#F5F9F5','#DDF3EF'],dark:['#20242B','#15272F','#102D32']} as const:null
+  let light:ReturnType<typeof gradient>,dark:ReturnType<typeof gradient>
+  if(preset){
+    light=gradient(...preset.light)
+    dark=gradient(...preset.dark)
+  }else{
+    const lightEnd=mix('#FBFBFF',last,.17)
+    const darkStart=mix('#110E1B',first,compact ? .38 : .25)
+    light=gradient(mix('#FFFFFF',first,.065),luminance(lightEnd)<.69?mix('#FBFBFF',last,.13):lightEnd)
+    dark=gradient(luminance(darkStart)>.04?mix('#110E1B',first,.155):darkStart,mix('#0D0D13',last,compact ? .115 : .055))
   }
   // A widget host may render its background outside the content environment.
   return theme.scheme==='dark'?dark:theme.scheme==='light'?light:{light,dark}
@@ -128,19 +156,23 @@ export function environment35(t:Theme35){
   return t.scheme==='auto'?undefined:{colorScheme:t.scheme}
 }
 // Bound the ink luminance, including custom white, black and saturated colors.
-function luminance(c:Hex){
-  const [r,g,b]=channels(c).map(x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4)
-  return .2126*r+.7152*g+.0722*b
+function linear057(x:number){
+  return x<=10?x/3294.6:((x/255+.055)/1.055)**2.4
 }
+function brightness057(rgb:number){
+  return .2126*linear057(rgb>>16)+.7152*linear057((rgb>>8)&255)+.0722*linear057(rgb&255)
+}
+function luminance(c:Hex){return brightness057(rgb057(c))}
 // Choose the higher-contrast checkmark for an opaque preset swatch.
 export function swatchInk39(color:Hex){
   return luminance(color)>.17913?'#000000' as const:'#FFFFFF' as const
 }
 export function modeInk35(hex:Hex){
-  let light=hex,dark=hex
-  for(let n=0;n<12&&luminance(light)>.112;n++)light=mix(light,'#120E1C',.12)
-  for(let n=0;n<12&&luminance(dark)<.365;n++)dark=mix(dark,'#FFFFFF',.16)
-  return {light,dark}
+  const original=rgb057(hex)
+  let light=original,dark=original
+  for(let n=0;n<12&&brightness057(light)>.112;n++)light=blend057(light,0x120E1C,.12)
+  for(let n=0;n<12&&brightness057(dark)<.365;n++)dark=blend057(dark,0xFFFFFF,.16)
+  return {light:light===original?hex:css057(light),dark:dark===original?hex:css057(dark)}
 }
 let current:Theme35|undefined
 export function appearance35(refresh=false){if(refresh||!current)current=readTheme35();return current}
