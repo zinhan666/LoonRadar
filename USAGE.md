@@ -2,7 +2,7 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[下载最新版 .scripting](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-**v8.3.23 通用分享版 · Build 046**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
+**v8.3.24 通用分享版 · Build 047**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
 
 [外观设置](#外观设置)　·　[出口 IP 与地图](#出口-ip-与地图)　·　[顶部时间](#如何看顶部的两个时间)　·　[定时维护](#可选定时维护)　·　[提交后桌面仍旧](#提交返回后桌面仍旧)　·　[版本校验](#6版本与校验)
 
@@ -18,13 +18,17 @@
 
 需要指定版本时，请按标签选择安装包。各版附件同名，请根据发布页和 SHA-256 辨别。回退前请备份当前脚本，旧版可能无法读取新版缓存和新选项。
 
-[v8.3.23 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.23)　·　[仅导入 v8.3.23](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.23%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.3.23](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.23/LoonRadar-Share.scripting)
+[v8.3.24 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.24)　·　[仅导入 v8.3.24](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.24%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.3.24](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.24/LoonRadar-Share.scripting)
 
 [v5.4.1 R2 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.1)　·　[仅导入 v5.4.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.1%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.4.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.1/LoonRadar-Share.scripting)
 
 ## 更新后检查桌面
 
-1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.3.23**。确认旧组件和已有自动化仍指向同一份脚本。
+顶栏圆点提示数据新鲜度，在线时长胶囊单独显示隧道时间。绿色计时仍在走动时，统计也可能来自缓存。隧道时间过期或缺乏可靠起点时，胶囊转灰。请分别核对统计时间、IP 时间和排行时间。
+
+统计栏的绿色 ↓ 和橙色 ↑ 分别代表下载和上传。会话流量是合计值。内存条在 60% 起转橙，在 75% 起转红。窄屏优先显示数字，可能隐藏内存标识。
+
+1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.3.24**。确认旧组件和已有自动化仍指向同一份脚本。
 2. 打开「概览」核对基础快照，进入「诊断 → 小组件布局」选择精细地图或双栏信息。现有实例编号可以保留。
 3. 比较桌面的统计时间与请求数。若仍显示旧数据，请看[刷新与排查](#提交返回后桌面仍旧)。
 
@@ -185,9 +189,9 @@ Netflix、Spotify 和 YouTube 各需要两个样本。诊断中的「首样本�
 
 ## 6　版本与校验
 
-发布包名称为 `LoonRadar-Share.scripting`。版本 **8.3.23 Build 046** 的 SHA-256 为
+发布包名称为 `LoonRadar-Share.scripting`。版本 **8.3.24 Build 047** 的 SHA-256 为
 
-`b69c30118a13fdd891c42e10b95c6a14c62f80c32b2cf157755a504af775feaa`
+`110a1f052cd1407a8023d2f731ecf60364ae12f6fcffa8313b453c1dd5fbafb8`
 
 在 Windows 可执行 `Get-FileHash .\LoonRadar-Share.scripting -Algorithm SHA256`。哈希不匹配时请重新从指定版本的发布页下载。
 

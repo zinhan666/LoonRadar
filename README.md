@@ -6,15 +6,15 @@
 
 ![Loon Radar 浅色大号与竖屏、深色中号设计效果图，含出口地图、节点排行和十二项服务](./LoonRadar-widgets.png)
 
-*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为上一版设计示例，读数、地图和排版以设备实际显示为准。*
+*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为早期设计示例，读数、地图和排版以设备实际显示为准。*
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.3.23 更新 · Build 046
+## v8.3.24 更新 · Build 047
 
-- **流媒体和 AI 轮流补测**　出口 IP 连续失败时，系统原有的后台窗口也能留出机会检测平台，减少六项服务一直显示待补的情况。
-- **分两次完成检测**　Netflix、Spotify、YouTube 可分轮取得两个样本。第一份样本通过复核后暂存，第二份也核对成功才合并。出口或线路变化时重新采样。
-- **历史结果与诊断**　临时连接失败或超时时，可保留同线路的历史结果和原采样时间。诊断可区分等待第二样本、检测限流和已完成合并。[查看离线对照与限制](REVIEW.md)
+- **顶栏分开显示两种时间**　状态圆点提示数据新鲜度，薄荷绿胶囊显示在线时长。隧道时间无法核实时，胶囊转灰并显示静态读数。
+- **上下行一眼可分**　中号、大号和竖屏的统计栏用绿色 ↓ 表示下载、橙色 ↑ 表示上传。竖屏排行表头同步配色，合计流量不加单向箭头。
+- **窄屏适配**　内存条加粗，列宽不足时优先保留读数。大号和竖屏保留融合地图与双卡，竖屏保留七行排行。[查看离线对照与限制](REVIEW.md)
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -81,7 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.3.23 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.23) · [导入指定版 v8.3.23](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.23%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.23](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.23/LoonRadar-Share.scripting)
+- [v8.3.24 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.24) · [导入指定版 v8.3.24](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.24%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.24](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.24/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>

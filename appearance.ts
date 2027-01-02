@@ -7,7 +7,7 @@ type Hex = `#${string}`
 // Keep the existing preset identifier: saved background and mode colours win.
 export const glacier38={
   exit:{light:'#E4F3FB',dark:'#19344A'},
-  metrics:{light:'#C6DCF5',dark:'#233F5E'},
+  metrics:{light:'#EAF3FF',dark:'#233F5A'},
   track:{light:'#A7C1E1',dark:'#40597A'},
   card:{light:'#F3F8FD',dark:'#1B3248'},
   media:{light:'#E7F1FD',dark:'#1B324A'},

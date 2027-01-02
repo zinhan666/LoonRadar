@@ -14,7 +14,7 @@ import { fits546, pendingDelivery562, recordDelivery546} from './delivery'
 import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, historicalBoard8311, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
 import {Base532Intent,Range532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
-import { modeTint556, plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, TunnelClock, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
+import { freshnessDot47, modeTint556, plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, TunnelClock, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { success, targets } from './probes'
 import * as Runtime620 from 'scripting'
@@ -363,11 +363,12 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const center={...stretch,alignment:'center' as const}
  const card=plate814(theme500.exit)
  const line=(s:string,size=10,c=T1)=><Text font={size} foregroundStyle={c}>{s}</Text>
- const colorsByAge=stale?ORANGE:BLUE
+ const colorsByAge=!stat?T2:stale||saved812?ORANGE:BLUE
  const symbol=(name:string,size:number,c:typeof T1)=><Image systemName={name} font={size} foregroundStyle={c}/>
  const speed=p.downTest?.ok?p.downTest.value+' Mbps':p.downTest?.reason||'待测速'
  const base=()=><HStack spacing={narrow?2:3} font={narrow?8.5:10} foregroundStyle={colorsByAge}
-   padding={{horizontal:narrow?4:6,vertical:narrow?3:4}} background={pill814(stale?{light:'#FFF3DE',dark:'#412F20'}:theme500.card)}>
+   padding={{horizontal:narrow?2:3,vertical:narrow?3:4}} background={stale||saved812?pill814(stat?{light:'#FFF3DE',dark:'#412F20'}:theme500.soft):undefined}>
+   {freshnessDot47(colorsByAge===BLUE?GREEN:colorsByAge)}
    <Text>{!stat?'待更新':saved812?'历史':stale?'缓存':'统计'}</Text><Image systemName="arrow.clockwise" font={narrow?9:11}/>
    {stat?<Text fontWeight="semibold">{clock(stat)}</Text>:null}
  </HStack>
@@ -490,7 +491,6 @@ function lightView823(p:any,board:any,b:any,map:boolean){
     <Text foregroundStyle={T1} styledText={{content:[{content:'Loon Radar ',font:brandSize,fontWeight:'bold'},{content:radarLabel,font:narrow?7.5:8.5}]}}/>
     {tapControl('base',()=><Button buttonStyle="plain" intent={Base532Intent({family:family471,slot,stamp:p.stamp,frame:run.begin})}>{base()}</Button>,base)}
     <TunnelClock inlineFont={caption} startedAt={p.startedAt} seconds={p.uptime} stamp={p.tunnelStamp} health={b?.outage812?2:p.tunnelHealth}/>
-    {rule(12)}
     <Text font={caption} fontWeight="medium" foregroundStyle={modeTint556(p.mode||'')}>{p.mode||'—'}</Text>
     {controlMode()!==3?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'b1'})}>{symbol('gearshape',narrow?12:14,T2)}</Link>:null}
    </HStack>
