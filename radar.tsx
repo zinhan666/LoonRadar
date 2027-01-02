@@ -42,7 +42,7 @@ export function freshnessDot47(tint:Tone811){
 }
 const red=theme500.red
 export const failedService830=(state:string)=>/不可达|未解锁|不支持|受限|不可用|拒绝|超时|失败|异常|限流|分流差异/.test(state)
-export const pendingService830=(state:string)=>/^(未测|待测|待核对|待检测|待补测|待复核|待重试|稍后补测|排队中|限时延后|延后检测)$/.test(state)
+export const pendingService830=(state:string)=>/^(未测|待测|待核对|待检测|待补测|新会话|换线待测|已过期|待复核|待重试|稍后补测|排队中|限时延后|延后检测)$/.test(state)
 export function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
   let done=0,failed=0
   for(let i=start;i<start+6;i++){

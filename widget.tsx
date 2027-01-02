@@ -462,7 +462,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    </ZStack>
  }
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,latencyTint(p.delay,p.result?.age))
- const download=()=>reading('arrow.down.circle.fill',speed.value,p.downTest?.time,speed.color)
+ const download=()=>reading('arrow.down.circle.fill',speed.value,p.downTest?.reason==='线路不符'?'线路变化':p.downTest?.time,speed.color)
  const rule=(height:number)=><Capsule frame={{width:.5,height}} fill={theme500.line}/>
  const infoGap=tight?3:4, infoInset=image?3:roomy?10:6
  // Balance both gaps around the speed row. Above a 94 pt map, the
@@ -477,14 +477,14 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    {tapControl('download',()=><Button buttonStyle="plain" intent={DownloadIntent(tap)}>{download()}</Button>,download)}
  </HStack>
  const meta=ip?[...locality,ip.asn,route].filter(Boolean).join(' · '):route&&route!=='—'?'测速组 · '+route:''
- const tint=!ip||old?T2:ip.risk==='低风险'?GREEN:ip.risk==='高风险'?RED:ip.risk==='中风险'?ORANGE:T2
+ const tint=!ip&&/查询失败|查询超时/.test(risk)?ORANGE:!ip||old?T2:ip.risk==='低风险'?GREEN:ip.risk==='高风险'?RED:ip.risk==='中风险'?ORANGE:T2
  const hasRows=shown.length>0
  const stampBoard=board?boardStamp(board,stat,true):''
  const subtotal=stampBoard.endsWith('小计·总量待核')
  const note=stampBoard.replace(/·?小计·总量待核$/,'').replace(/^部分$/,'部分流量未归属').replace(/\s*·\s*/g,' · ')
  const total=board?flowBytes(board.total):'—'
  const warning=portrait&&(subtotal||p.oldBoard||/待刷新|历史|待核|复核|变化中/.test(note))
- const captionNote=portrait&&hasRows?[p.oldBoard&&!note.includes('历史')?'历史':'',note,subtotal?'总量待核':''].filter(Boolean).join('  ·  '):''
+ const captionNote=portrait&&hasRows?[p.oldBoard&&!note.includes('历史')?'历史':'',note,subtotal?(board.unverifiedDirect&&!board.independent570?'直连待核':'总量待核'):''].filter(Boolean).join('  ·  '):''
  // 24 fixed character cells. Align each heading with the end of its
  // corresponding run (6 + 9 + 9), including spaces between columns.
  const col=sz*14.7/24

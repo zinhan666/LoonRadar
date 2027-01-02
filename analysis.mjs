@@ -1398,7 +1398,7 @@ console.log('PASS portrait summary isolates releases')
 // A short maintenance window gets a single eligible service, never a
 // widget-side retry. Both the initial and final route have to match.
 {
- const run=async(room,{owner=true,changed=false,ip=true,dns=true,slow=false,turn='media',state='可达',age=0,repeat=false}={})=>{
+ const run=async(room,{owner=true,changed=false,ip=true,dns=true,slow=false,turn='media',state='可达',age=0,repeat=false,tail=false,continuePair=false}={})=>{
   const vault=new Map(),jobs=[],probes=[]
   let exits=0
   const tunnel=now-180*minute
@@ -1409,6 +1409,7 @@ console.log('PASS portrait summary isolates releases')
    success:()=>true,probe:async (i,auto,follow,extra,end,zone,phase)=>{
     probes.push(i)
     if(i===0){
+     if(phase?.first){assert(continuePair);return {state:'可达'}}
      assert(phase&&!phase.first)
      phase.pending={state:'可达',cc:'',origin:'',reason:'page',status:200,wait:0}
     }
@@ -1421,10 +1422,28 @@ console.log('PASS portrait summary isolates releases')
   if(ip&&age)env.memo('ip',{...env.get('ip'),when:now-age,next:now-age+60*minute})
   if(dns)env.commit(ctx,'dns',{},false)
   env.memo('turn520',turn)
-  for(let i=1;i<12;i++)if(![1,6,7,8].includes(i)||slow&&(i===1||i===8))env.commit(ctx,'site'+i,{state:'可达'},false)
+  for(let i=1;i<12;i++)if(tail?i!==6&&i!==7:![1,6,7,8].includes(i)||slow&&(i===1||i===8))env.commit(ctx,'site'+i,{state:'可达'},false)
+  if(tail){
+   env.commit(ctx,'site0',{state:'可达'},false)
+   env.memo('skip518.batch',{6:{at:now-minute,note:'组件预算不足'}})
+  }
   const aux={available:room+800,routeMs:0}
   await env.update(ctx,'auto',true,()=>{},now+room+800,ids=>jobs.push(...ids),false,owner?'维护':'竖屏',undefined,()=>true,owner?aux:undefined)
   assert.deepEqual(jobs,probes)
+  if(continuePair){
+   assert.deepEqual(jobs,[0])
+   assert.equal(aux.written,0)
+   const previous=now
+   try{
+    now+=6*minute
+    env.memo('turn520','media')
+    const next={available:3400}
+    await env.update(ctx,'auto',true,()=>{},now+3400,ids=>jobs.push(...ids),true,'维护',undefined,()=>true,next)
+    assert.deepEqual(jobs.slice(1).filter(i=>i<6),[0])
+    assert.equal(env.get('site0').state,'可达')
+    assert.match(next.queue050,/可续测 1/)
+   }finally{now=previous}
+  }
   env.memo('external527',{at:now,source:'外部维护',note:'测试',aux8310:aux})
   const next={available:room+800}
   if(repeat){
@@ -1434,6 +1453,10 @@ console.log('PASS portrait summary isolates releases')
   }
   return {jobs,sample:env.get('site'+jobs[0]),note:env.maintenanceState523(),aux,next,exits}
  }
+ await run(900,{slow:true,continuePair:true})
+ assert.deepEqual((await run(1325,{tail:true})).jobs,[6])
+ assert.deepEqual((await run(900,{tail:true})).jobs,[])
+ console.log('PASS 050 staged pair across windows and deferred AI in idle slot')
  for(const room of [800,900,999]){
   const a=await run(room),b=await run(room,{turn:'ai'})
   assert.deepEqual(a.jobs,[1])
@@ -1587,4 +1610,52 @@ console.log('PASS portrait summary isolates releases')
  settings.set('manual451.appearance35',{scheme:'bad',widget:123,pageEnd:'invalid'})
  assert.deepEqual(a.readTheme35(),defaults)
  console.log('PASS theme presets, color parsing, page independence and adaptive widget backgrounds')
+}
+
+// Build 050. Keep these checks in the public offline runner, outside the app bundle.
+{
+ const widget=readFileSync('widget.tsx','utf8'),radar=readFileSync('radar.tsx','utf8')
+ const cell=widget.slice(widget.indexOf('const site=(i:number)'),widget.indexOf('const risk=ip?'))
+ assert.match(cell,/content:'\\u2003'\+detail,font:narrow\?8\.5:9/)
+ assert.match(widget,/content:clock\(board\?\.at\),font:9/)
+ assert.match(widget,/content:captionNote\?[^\n]+font:9/)
+ assert.match(widget,/Math\.round\(inner\*\.60\)/)
+ assert.equal((cell.match(/<Text\b/g)||[]).length,1)
+ const section=runInNewContext(stripTypeScriptTypes(radar.slice(radar.indexOf('export const failedService830'),radar.indexOf('export function cityLabel')).replaceAll('export ',''))+';sectionStatus')
+ const states=['待补测','可达','新会话','已过期','换线待测','待复核','待登录','待登录','验证','排队中','待测','超时']
+ assert.equal(section(states,[],0).done,1)
+ assert.equal(section(states,[],6).failed,1)
+ assert.equal(section(states,states.map((_,i)=>i===11),6).done,3)
+ console.log('PASS 050 explicit per-run fonts, one Text per service, six-item counters and map split')
+}
+{
+ const env=runInNewContext(code+'\n;({nextProvider050,visibleExit845,compatibleLocation050,location845,reserveExit835,get,memo,setLightStandard823})',{Date:Clock,vault:new Map(),sources:[],targets:[]})
+ const pool=['a','b','c','d','e']
+ const arr=[]
+ for(let i=0;i<6;i++)arr.push(env.nextProvider050(pool,()=>true,'a',arr.at(-1)))
+ assert.deepEqual(arr,[...pool,'a'])
+ assert.equal(env.nextProvider050(pool,h=>h==='d','a','b'),'d')
+ assert.equal(env.nextProvider050(pool,()=>false,'a','d'),'')
+ console.log('PASS 050 all five fallback providers rotate, disabled sources stay excluded')
+ const ip={code:'HK',city:'HK Central',asn:'AS1',score:100,risk:'低风险'}
+ assert(env.compatibleLocation050(ip,{code:'HK',city:'HK'}))
+ for(const conflict of [{code:'SG'},{code:'HK',city:'HK East'},{code:'HK',asn:'AS2'}])assert(!env.compatibleLocation050(ip,conflict))
+ const record={when:now-150*minute,ip,host:'sample.test',tag:'same',ok:true,checked:now-minute}
+ assert(env.visibleExit845(record))
+ assert.equal(env.location845(record).score,null)
+ for(const invalid of [{changed:true},{stale:true},{checked:now-31*minute},{when:now-361*minute},{checkAttempt:now}])assert(!env.visibleExit845({...record,...invalid}))
+ const st={activeProfile:'test',flowMode:'rule',startedAt:now-4*3600000}
+ env.setLightStandard823(2)
+ env.memo('ip',{when:now-6*minute,next:now-minute,ok:false})
+ env.memo('manual451.ip538',{at:now-6*minute-1,ms:10,tunnel:st.startedAt,scope846:JSON.stringify(['test','rule']),state:'查询失败'})
+ assert.equal(env.reserveExit835(st,now+3400,'维护',[],true),false)
+ assert.equal(env.get('manual451.exitWindow835').shared835,true)
+ env.memo('batch526',{at:now,tunnel:st.startedAt})
+ assert.equal(env.reserveExit835(st,now+3400,'维护',[],true),false)
+ const before=now
+ try{
+  now+=11*minute
+  assert.equal(env.reserveExit835(st,now+3400,'维护',[],true),true)
+ }finally{now=before}
+ console.log('PASS 050 missing city, conflicting ASN, history revocation, failure yields then renewal')
 }

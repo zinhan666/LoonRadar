@@ -176,6 +176,7 @@ function auxiliaryTiming8310(v?:AuxWindow8310){
  return '辅助窗口 '+ms(v.available)+' · 线路核对 '+ms(v.routeMs)+' · 复核预留 '+ms(v.reserve)+
    '\n可用 '+ms(v.room)+' · 名额 '+(v.slots??'—')+' · 派发 '+(v.sent??0)+(v.short?' · 短窗单项':'')+
    (v.written==null?'':' · 写入 '+v.written)+
+   (v.queue050?'\n'+v.queue050:'')+
    (v.detail?'\n单项 '+v.detail:'')+
    (v.reason?'\n'+[v.decision==null?'':'决策时 '+ms(v.decision),v.reason,v.ipDue?'IP 全查到期':'',v.exit?'出口 '+v.exit:''].filter(Boolean).join(' · '):'')
 }
@@ -215,6 +216,11 @@ export function health551(){
  const exit=base?.st&&Array.isArray(base.rows)?mediumIP558(base):null
  const ip=exit?.ip&&exit.matched570?at(exit.ipWhen)+(exit.cached?
    ' · 历史'+(exit.ipRechecked?' · 同址核对 '+at(exit.ipRechecked):'')+(exit.ip.score==null?' · 风险待核':''):''):'暂无'
+ const lastIP=get('manual451.ip538')
+ const attempt=base?.st?.startedAt&&lastIP?.tunnel===base.st.startedAt&&lastIP.scope846===JSON.stringify([base.st.activeProfile,base.st.flowMode])&&
+   recent(lastIP.at,6*hour)&&!beforeReset(lastIP.at)?lastIP:null
+ const ipNote=attempt?'最近出口 '+at(attempt.at)+' · '+(attempt.basic845?'基础定位':attempt.light?'轻查':'全查')+
+   ' · '+attempt.state+(attempt.retryAt>Date.now()?' · 退避至 '+at(attempt.retryAt):''):''
  return ['主统计  '+at(stat),'节点流量  '+at(rank?.at||0)+(rank?.partial?' · 待核对':''),
-   '出口  '+ip,details,maintenanceState523()].filter(Boolean).join('\n')
+   '出口  '+ip,ipNote,details,maintenanceState523()].filter(Boolean).join('\n')
 }
